@@ -10,7 +10,6 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -39,7 +38,10 @@ public class OpenApiConfig {
         };
     }
 
-    /** 하단 Schemas 설명에 이 모델이 쓰이는 API 를 붙인다. */
+    /**
+     * 요청/응답 본문으로 직접 쓰인 스키마에만 사용 API 를 붙인다.
+     * 다른 스키마 속성으로 들어가는 하위 컴포넌트에는 붙이지 않는다.
+     */
     static void annotateSchemaUsage(OpenAPI openApi) {
         if (openApi.getPaths() == null || openApi.getComponents() == null
                 || openApi.getComponents().getSchemas() == null) {
@@ -51,7 +53,7 @@ public class OpenApiConfig {
                     String label = method.name() + " " + path;
                     collectFromOperation(operation, usedBy, label);
                 }));
-        propagateNestedRefs(openApi, usedBy);
+        usedBy.keySet().removeAll(nestedComponentNames(openApi));
         usedBy.forEach((name, apis) -> {
             Schema<?> schema = openApi.getComponents().getSchemas().get(name);
             if (schema == null || apis.isEmpty()) {
@@ -94,54 +96,64 @@ public class OpenApiConfig {
         if (content == null) {
             return;
         }
-        content.values().forEach(media -> addSchemaRefs(media.getSchema(), usedBy, label));
+        content.values().forEach(media -> collectDirectRefs(media.getSchema(), usedBy, label));
     }
 
-    private static void addSchemaRefs(Schema<?> schema, Map<String, Set<String>> usedBy, String label) {
-        walkSchemaRefs(schema, name ->
-                usedBy.computeIfAbsent(name, key -> new LinkedHashSet<>()).add(label));
+    /** 다른 스키마의 속성·원소로 참조된 컴포넌트 이름. */
+    private static Set<String> nestedComponentNames(OpenAPI openApi) {
+        Set<String> nested = new LinkedHashSet<>();
+        openApi.getComponents().getSchemas().values().forEach(schema -> collectNestedRefs(schema, nested));
+        return nested;
     }
 
-    private static void propagateNestedRefs(OpenAPI openApi, Map<String, Set<String>> usedBy) {
-        Map<String, Schema> schemas = openApi.getComponents().getSchemas();
-        for (String parent : new ArrayList<>(usedBy.keySet())) {
-            Schema<?> schema = schemas.get(parent);
-            if (schema == null) {
-                continue;
-            }
-            Set<String> apis = usedBy.get(parent);
-            walkSchemaRefs(schema, nested -> {
-                if (!nested.equals(parent)) {
-                    usedBy.computeIfAbsent(nested, key -> new LinkedHashSet<>()).addAll(apis);
-                }
-            });
-        }
-    }
-
-    private static void walkSchemaRefs(Schema<?> schema, Consumer<String> onName) {
+    private static void collectNestedRefs(Schema<?> schema, Set<String> nested) {
         if (schema == null) {
             return;
         }
         if (schema.get$ref() != null) {
-            onName.accept(refName(schema.get$ref()));
-        }
-        if (schema.getItems() != null) {
-            walkSchemaRefs(schema.getItems(), onName);
+            nested.add(refName(schema.get$ref()));
+            return;
         }
         if (schema.getProperties() != null) {
-            schema.getProperties().values().forEach(prop -> walkSchemaRefs((Schema<?>) prop, onName));
+            schema.getProperties().values().forEach(prop -> collectNestedRefs((Schema<?>) prop, nested));
         }
-        if (schema.getAllOf() != null) {
-            schema.getAllOf().forEach(inner -> walkSchemaRefs(inner, onName));
-        }
-        if (schema.getAnyOf() != null) {
-            schema.getAnyOf().forEach(inner -> walkSchemaRefs(inner, onName));
-        }
-        if (schema.getOneOf() != null) {
-            schema.getOneOf().forEach(inner -> walkSchemaRefs(inner, onName));
+        if (schema.getItems() != null) {
+            collectNestedRefs(schema.getItems(), nested);
         }
         if (schema.getAdditionalProperties() instanceof Schema<?> extra) {
-            walkSchemaRefs(extra, onName);
+            collectNestedRefs(extra, nested);
+        }
+        if (schema.getAllOf() != null) {
+            schema.getAllOf().forEach(inner -> collectNestedRefs(inner, nested));
+        }
+        if (schema.getAnyOf() != null) {
+            schema.getAnyOf().forEach(inner -> collectNestedRefs(inner, nested));
+        }
+        if (schema.getOneOf() != null) {
+            schema.getOneOf().forEach(inner -> collectNestedRefs(inner, nested));
+        }
+    }
+
+    /** 본문 스키마의 $ref 만 기록한다. properties 안의 중첩 $ref 는 따라가지 않는다. */
+    private static void collectDirectRefs(Schema<?> schema, Map<String, Set<String>> usedBy, String label) {
+        if (schema == null) {
+            return;
+        }
+        if (schema.get$ref() != null) {
+            usedBy.computeIfAbsent(refName(schema.get$ref()), key -> new LinkedHashSet<>()).add(label);
+            return;
+        }
+        if (schema.getItems() != null) {
+            collectDirectRefs(schema.getItems(), usedBy, label);
+        }
+        if (schema.getAllOf() != null) {
+            schema.getAllOf().forEach(inner -> collectDirectRefs(inner, usedBy, label));
+        }
+        if (schema.getAnyOf() != null) {
+            schema.getAnyOf().forEach(inner -> collectDirectRefs(inner, usedBy, label));
+        }
+        if (schema.getOneOf() != null) {
+            schema.getOneOf().forEach(inner -> collectDirectRefs(inner, usedBy, label));
         }
     }
 
