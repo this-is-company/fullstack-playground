@@ -1,5 +1,9 @@
 package com.example.demo.config;
 
+import com.example.demo.web.ProductController;
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.converter.ResolvedSchema;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
@@ -25,17 +29,48 @@ public class OpenApiConfig {
     OpenAPI openApi() {
         return new OpenAPI().info(new Info()
                 .title("api-mybatis-app")
-                .description("MyBatis 조회 + 공통 응답 { status, data, error }")
+                .description("""
+                        MyBatis 조회 + 공통 응답 { status, data, error }
+
+                        공통 오류. 개별 API에는 넣지 않는다.
+                        - 404 NOT_FOUND: 요청한 주소를 찾을 수 없습니다
+                        - 405 METHOD_NOT_ALLOWED: 허용되지 않은 메서드입니다
+                        - 415 UNSUPPORTED_MEDIA_TYPE: 지원하지 않는 Content-Type입니다
+                        - 500 INTERNAL_ERROR: 내부 오류가 발생했습니다""")
                 .version("1.0.0"));
     }
 
     @Bean
     OpenApiCustomizer schemaDocs() {
         return openApi -> {
+            ensureErrorEnvelope(openApi);
             annotateSchemaUsage(openApi);
             addSchemaJumpLinks(openApi);
             sortSchemas(openApi);
         };
+    }
+
+    /** @ApiErrorCode 가 $ref 하는 ErrorEnvelope 가 스키마 목록에 있게 한다. */
+    private static void ensureErrorEnvelope(OpenAPI openApi) {
+        if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null
+                || openApi.getComponents().getSchemas().containsKey(ApiErrorOperationCustomizer.ERROR_SCHEMA)) {
+            return;
+        }
+        ResolvedSchema resolved = ModelConverters.getInstance()
+                .resolveAsResolvedSchema(new AnnotatedType(ProductController.ErrorEnvelope.class));
+        if (resolved == null) {
+            return;
+        }
+        if (resolved.referencedSchemas != null) {
+            resolved.referencedSchemas.forEach((name, schema) -> {
+                if (!openApi.getComponents().getSchemas().containsKey(name)) {
+                    openApi.getComponents().addSchemas(name, schema);
+                }
+            });
+        }
+        if (resolved.schema != null) {
+            openApi.getComponents().addSchemas(ApiErrorOperationCustomizer.ERROR_SCHEMA, resolved.schema);
+        }
     }
 
     /**

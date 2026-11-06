@@ -26,13 +26,13 @@ Swagger API 본문은 **Example Value(JSON)** 가 기본. 맨 아래 Schemas 는
 ```json
 { "status": "SUCCESS", "data": { }, "error": null }
 { "status": "SUCCESS", "data": [ ], "error": null }
-{ "status": "BUSINESS_ERROR", "data": null, "error": { "code": "PRODUCT_NOT_FOUND", "message": "..." } }
-{ "status": "SERVER_ERROR", "data": null, "error": { "code": "INTERNAL_ERROR", "message": "internal server error" } }
+{ "status": "BUSINESS_ERROR", "data": null, "error": { "code": "PRODUCT_NOT_FOUND", "message": "상품이 없습니다" } }
+{ "status": "SERVER_ERROR", "data": null, "error": { "code": "INTERNAL_ERROR", "message": "내부 오류가 발생했습니다" } }
 ```
 
 - `SUCCESS` — 정상 (`data` 는 객체 또는 리스트)
-- `BUSINESS_ERROR` — 4xx (404 포함)
-- `SERVER_ERROR` — 5xx
+- `BUSINESS_ERROR` — 컨트롤러에 선언한 400, 그리고 공통 404 / 405 / 415
+- `SERVER_ERROR` — 컨트롤러에 선언한 500, 또는 처리하지 않은 500 `INTERNAL_ERROR`
 
 ## SQL 로그 (local만)
 

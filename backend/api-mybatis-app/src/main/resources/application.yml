@@ -23,6 +23,7 @@ mybatis:
     map-underscore-to-camel-case: true
 
 springdoc:
+  override-with-generic-response: false
   swagger-ui:
     path: /swagger-ui.html
     # example JSON 대신 필드/타입/설명 모델(표에 가까운 뷰)

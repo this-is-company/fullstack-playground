@@ -38,21 +38,19 @@ public class ProductController {
         return productService.list();
     }
 
-    @Operation(summary = "단건", description = "없으면 BUSINESS_ERROR + PRODUCT_NOT_FOUND (HTTP 404)")
+    @Operation(summary = "단건", description = "없으면 BUSINESS_ERROR + PRODUCT_NOT_FOUND (HTTP 400)")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
             content = @Content(schema = @Schema(implementation = ProductOneEnvelope.class))
     )
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "404",
-            content = @Content(schema = @Schema(implementation = ErrorEnvelope.class))
-    )
+    @ApiErrorCode(status = 400, code = "PRODUCT_NOT_FOUND", message = "상품이 없습니다")
     @GetMapping("/{id}")
     public ProductResponse get(@PathVariable Long id) {
         return productService.get(id);
     }
 
     @Operation(summary = "생성")
+    @ApiErrorCode(status = 400, code = "VALIDATION_ERROR", message = "요청 값이 올바르지 않습니다")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse create(@Valid @RequestBody ProductRequest request) {

@@ -23,7 +23,7 @@ public class ProductService {
     public ProductResponse get(Long id) {
         Product product = productMapper.findById(id);
         if (product == null) {
-            throw BusinessException.notFound("PRODUCT_NOT_FOUND", "product not found: " + id);
+            throw BusinessException.badRequest("PRODUCT_NOT_FOUND", "상품이 없습니다");
         }
         return toResponse(product);
     }
