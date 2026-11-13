@@ -17,11 +17,20 @@ export interface PlanEvent {
   note: string;
 }
 
+/** full은 월차·연차처럼 하루 종일. 반차는 시각이 있다. */
+export type LeaveKind = "full" | "morning" | "afternoon";
+
 export interface Vacation {
   id: string;
   title: string;
   start: string;
   end: string;
+  /** 없으면 예전에 저장한 종일 휴가. */
+  leave?: LeaveKind;
+  /** 반차 시작. 자정부터의 분. */
+  fromMin?: number;
+  /** 반차 끝. 자정부터의 분. */
+  toMin?: number;
 }
 
 /** 취침 시각. 해당 날짜 0시 기준 분. 음수는 전날 저녁. */
@@ -40,7 +49,7 @@ export interface Holiday {
   off: boolean;
 }
 
-export type BlockTone = "prep" | "exercise" | "travel" | "stay" | "settle" | "gap";
+export type BlockTone = "prep" | "exercise" | "travel" | "stay" | "settle" | "gap" | "leave";
 
 export interface TimeBlock {
   id: string;
@@ -80,6 +89,9 @@ export interface DayPlan {
   blocks: TimeBlock[];
   warnings: string[];
   checklist: CheckGroup[];
+  /** 종일 휴가. 칸 전체를 쉬는 날로 칠할 때 쓴다. */
   vacation: Vacation | null;
+  /** 이 날의 휴가와 반차. */
+  leaves: Vacation[];
   holidays: Holiday[];
 }

@@ -4,12 +4,14 @@ import {
   formatDuration,
   fromHm,
   kindLabel,
+  leaveKindOf,
+  leaveWindow,
   toHm,
   weekdayLong,
   parseDate,
   RULES,
 } from "./logic";
-import type { DayPlan, EventKind, PlanEvent, SleepInput, Transport, Vacation } from "./types";
+import type { DayPlan, EventKind, LeaveKind, PlanEvent, SleepInput, Transport, Vacation } from "./types";
 
 interface Draft {
   title: string;
@@ -91,8 +93,11 @@ export function SidePanel({
   const [draft, setDraft] = useState<Draft>(() => blank(date));
   const [error, setError] = useState("");
   const [vacTitle, setVacTitle] = useState("휴가");
+  const [vacLeave, setVacLeave] = useState<LeaveKind>("full");
   const [vacStart, setVacStart] = useState(date);
   const [vacEnd, setVacEnd] = useState(date);
+  const [vacFrom, setVacFrom] = useState("09:00");
+  const [vacTo, setVacTo] = useState("13:00");
   const [vacError, setVacError] = useState("");
   const [sleepOn, setSleepOn] = useState(false);
   const [sleepAt, setSleepAt] = useState("22:00");
@@ -176,20 +181,70 @@ export function SidePanel({
     onSetSleep(date, afterMidnight ? clock : clock - 1440);
   }
 
+  function pickLeave(kind: LeaveKind) {
+    setVacLeave(kind);
+    setVacError("");
+    if (kind === "morning") {
+      setVacFrom("09:00");
+      setVacTo("13:00");
+      setVacEnd(vacStart);
+      if (vacTitle === "휴가" || vacTitle === "오후 반차") setVacTitle("오전 반차");
+      return;
+    }
+    if (kind === "afternoon") {
+      setVacFrom("14:00");
+      setVacTo("18:00");
+      setVacEnd(vacStart);
+      if (vacTitle === "휴가" || vacTitle === "오전 반차") setVacTitle("오후 반차");
+      return;
+    }
+    if (vacTitle === "오전 반차" || vacTitle === "오후 반차") setVacTitle("휴가");
+  }
+
   function addVacation(event: FormEvent) {
     event.preventDefault();
-    if (!vacStart || !vacEnd || vacEnd < vacStart) {
-      setVacError("끝나는 날이 시작보다 앞섭니다.");
+    if (!vacStart) {
+      setVacError("날짜를 정해 주세요.");
+      return;
+    }
+    if (vacLeave === "full") {
+      if (!vacEnd || vacEnd < vacStart) {
+        setVacError("끝나는 날이 시작보다 앞섭니다.");
+        return;
+      }
+      onAddVacation({
+        id: uid(),
+        title: vacTitle.trim() || "휴가",
+        start: vacStart,
+        end: vacEnd,
+        leave: "full",
+      });
+      setVacError("");
+      setVacTitle("휴가");
+      return;
+    }
+    const fromMin = fromHm(vacFrom);
+    const toMin = fromHm(vacTo);
+    if (fromMin == null || toMin == null || toMin <= fromMin) {
+      setVacError("끝나는 시각이 시작 시각보다 뒤여야 합니다.");
       return;
     }
     onAddVacation({
       id: uid(),
-      title: vacTitle.trim() || "휴가",
+      title: vacTitle.trim() || (vacLeave === "morning" ? "오전 반차" : "오후 반차"),
       start: vacStart,
-      end: vacEnd,
+      end: vacStart,
+      leave: vacLeave,
+      fromMin,
+      toMin,
     });
     setVacError("");
-    setVacTitle("휴가");
+  }
+
+  function vacationWhen(vacation: Vacation): string {
+    const window = leaveWindow(vacation);
+    if (!window) return vacation.start === vacation.end ? vacation.start : `${vacation.start} – ${vacation.end}`;
+    return `${vacation.start} ${formatClock(window.from)}–${formatClock(window.to)}`;
   }
 
   const stayLabel = draft.kind === "home" ? "하는 시간" : draft.kind === "commute" ? "회사에 있는 시간" : "그곳에 있는 시간";
@@ -287,6 +342,15 @@ export function SidePanel({
       {plan && (
         <section className="tp-card">
           <h3>계산된 시간</h3>
+          {plan.blocks.some((block) => block.tone === "gap") && (
+            <p className="tp-note">
+              다른 일정과 반차를 빼고 남은 여유는{" "}
+              {formatDuration(
+                plan.blocks.filter((block) => block.tone === "gap").reduce((sum, block) => sum + block.end - block.start, 0),
+              )}
+              입니다.
+            </p>
+          )}
           <ol className="tp-times">
             <li>
               <b>{formatClock(plan.wake)}</b>
@@ -432,22 +496,54 @@ export function SidePanel({
       <section className="tp-card">
         <h3>휴가</h3>
         <form onSubmit={addVacation} className="tp-form">
+          <div className="tp-kinds" role="group" aria-label="휴가 종류">
+            {(
+              [
+                ["full", "종일"],
+                ["morning", "오전 반차"],
+                ["afternoon", "오후 반차"],
+              ] as const
+            ).map(([kind, label]) => (
+              <button key={kind} type="button" aria-pressed={vacLeave === kind} className={vacLeave === kind ? "is-on" : ""} onClick={() => pickLeave(kind)}>
+                {label}
+              </button>
+            ))}
+          </div>
           <label>
             이름
             <input value={vacTitle} onChange={(event) => setVacTitle(event.target.value)} />
           </label>
-          <div className="tp-split">
-            <label>
-              시작
-              <input type="date" value={vacStart} onChange={(event) => setVacStart(event.target.value)} />
-            </label>
-            <label>
-              끝
-              <input type="date" value={vacEnd} onChange={(event) => setVacEnd(event.target.value)} />
-            </label>
-          </div>
+          {vacLeave === "full" ? (
+            <div className="tp-split">
+              <label>
+                시작
+                <input type="date" value={vacStart} onChange={(event) => setVacStart(event.target.value)} />
+              </label>
+              <label>
+                끝
+                <input type="date" value={vacEnd} onChange={(event) => setVacEnd(event.target.value)} />
+              </label>
+            </div>
+          ) : (
+            <>
+              <label>
+                날짜
+                <input type="date" value={vacStart} onChange={(event) => setVacStart(event.target.value)} />
+              </label>
+              <div className="tp-split">
+                <label>
+                  시작
+                  <input type="time" value={vacFrom} onChange={(event) => setVacFrom(event.target.value)} />
+                </label>
+                <label>
+                  끝
+                  <input type="time" value={vacTo} onChange={(event) => setVacTo(event.target.value)} />
+                </label>
+              </div>
+            </>
+          )}
           {vacError && <p className="tp-form-error">{vacError}</p>}
-          <button type="submit">휴가로 표시</button>
+          <button type="submit">{vacLeave === "full" ? "휴가로 표시" : "반차로 표시"}</button>
         </form>
         <ul className="tp-event-list">
           {vacations.map((vacation) => (
@@ -455,7 +551,8 @@ export function SidePanel({
               <span>
                 <b>{vacation.title}</b>
                 <small>
-                  {vacation.start} – {vacation.end}
+                  {leaveKindOf(vacation) === "full" ? "종일 · " : leaveKindOf(vacation) === "morning" ? "오전 반차 · " : "오후 반차 · "}
+                  {vacationWhen(vacation)}
                 </small>
               </span>
               <button type="button" className="tp-danger" onClick={() => onDeleteVacation(vacation.id)}>
@@ -476,6 +573,7 @@ export function SidePanel({
           <li>차는 1시간, 대중교통은 기다리는 시간까지 넣어 2시간입니다. 오는 길도 같습니다.</li>
           <li>외출과 놀러가기는 준비 1시간, 가는 길, 머무는 시간, 오는 길, 정리 1시간입니다.</li>
           <li>집에서 하는 일상에는 이동을 붙이지 않습니다.</li>
+          <li>종일 휴가는 그 날 전체를 쉽니다. 오전 반차와 오후 반차는 정한 시각만 쉬고, 그 시간과 출근이 겹치면 알려 줍니다.</li>
         </ul>
       </details>
     </aside>

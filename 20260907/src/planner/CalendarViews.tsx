@@ -9,7 +9,9 @@ import {
   startOfWeek,
   toHm,
   toKey,
-  vacationOn,
+  leaveKindOf,
+  vacationLabel,
+  vacationsOn,
   visibleRange,
   weekdayIndex,
   weekdayShort,
@@ -184,7 +186,11 @@ function AllDayChips({ plan }: { plan: DayPlan }) {
           {!holiday.off && " · 기념일"}
         </em>
       ))}
-      {plan.vacation && <em className="tp-pill is-vac">{plan.vacation.title}</em>}
+      {plan.leaves.map((leave) => (
+        <em key={leave.id} className={leaveKindOf(leave) === "full" ? "tp-pill is-vac" : "tp-pill is-half"}>
+          {vacationLabel(leave)}
+        </em>
+      ))}
     </div>
   );
 }
@@ -338,19 +344,24 @@ export function MonthView({ cursor, selected, events, vacations, onSelectDate, o
         {days.map((day) => {
           const key = toKey(day);
           const holidays = holidaysOn(key);
-          const vacation = vacationOn(key, vacations);
+          const dayLeaves = vacationsOn(key, vacations);
+          const fullLeave = dayLeaves.find((leave) => leaveKindOf(leave) === "full");
           const dayEvents = eventsOn(key, events);
           const outside = day.getMonth() !== cursor.getMonth();
           return (
             <button
               key={key}
               type="button"
-              className={`tp-cell${outside ? " is-out" : ""} ${dateTone(day, holidays, today)}${key === selected ? " is-selected" : ""}${vacation ? " is-vacation" : ""}`}
+              className={`tp-cell${outside ? " is-out" : ""} ${dateTone(day, holidays, today)}${key === selected ? " is-selected" : ""}${fullLeave ? " is-vacation" : ""}`}
               onClick={() => onSelectDate(key)}
               onDoubleClick={() => onOpenDay(key)}
             >
               <b>{day.getDate()}</b>
-              {vacation && <em className="tp-pill is-vac">{vacation.title}</em>}
+              {dayLeaves.map((leave) => (
+                <em key={leave.id} className={leaveKindOf(leave) === "full" ? "tp-pill is-vac" : "tp-pill is-half"}>
+                  {vacationLabel(leave)}
+                </em>
+              ))}
               {holidays.map((holiday) => (
                 <em key={holiday.name} className={holiday.off ? "tp-pill is-off" : "tp-pill is-memorial"}>
                   {holiday.name}
@@ -402,11 +413,13 @@ export function YearView({ cursor, selected, events, vacations, onSelectDate, on
                   const day = new Date(year, month, index + 1);
                   const key = toKey(day);
                   const holidays = holidaysOn(key);
-                  const vacation = vacationOn(key, vacations);
+                  const dayLeaves = vacationsOn(key, vacations);
+                  const fullLeave = dayLeaves.some((leave) => leaveKindOf(leave) === "full");
+                  const halfLeave = dayLeaves.some((leave) => leaveKindOf(leave) !== "full");
                   const hasEvent = events.some((event) => event.date === key);
                   const names = [
                     ...holidays.map((item) => item.name),
-                    vacation?.title,
+                    ...dayLeaves.map((leave) => vacationLabel(leave)),
                     ...events.filter((event) => event.date === key).map((event) => event.title),
                   ].filter(Boolean);
                   return (
@@ -414,7 +427,7 @@ export function YearView({ cursor, selected, events, vacations, onSelectDate, on
                       key={key}
                       type="button"
                       title={names.join(", ")}
-                      className={`tp-yday ${dateTone(day, holidays, today)}${key === selected ? " is-selected" : ""}${vacation ? " is-vacation" : ""}`}
+                      className={`tp-yday ${dateTone(day, holidays, today)}${key === selected ? " is-selected" : ""}${fullLeave ? " is-vacation" : ""}${halfLeave ? " is-half" : ""}`}
                       onClick={() => onSelectDate(key)}
                       onDoubleClick={() => onOpenDay(key)}
                     >

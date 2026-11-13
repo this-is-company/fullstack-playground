@@ -4,7 +4,7 @@ const KEY = "time-planner-v1";
 
 export const EMPTY_STORE: Store = { events: [], vacations: [], sleep: {} };
 
-function isStore(value: unknown): value is Store {
+export function isStore(value: unknown): value is Store {
   if (!value || typeof value !== "object") return false;
   const store = value as Store;
   return Array.isArray(store.events) && Array.isArray(store.vacations) && !!store.sleep && typeof store.sleep === "object";

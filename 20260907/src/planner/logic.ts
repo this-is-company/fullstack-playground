@@ -9,6 +9,7 @@ import type {
   SleepInput,
   TimeBlock,
   Transport,
+  LeaveKind,
   Vacation,
   ViewMode,
 } from "./types";
@@ -161,8 +162,32 @@ export function transportLabel(transport: Transport): string {
   return "이동 1시간";
 }
 
+export function leaveKindOf(vacation: Vacation): LeaveKind {
+  return vacation.leave ?? "full";
+}
+
+export function leaveWindow(vacation: Vacation): { from: number; to: number } | null {
+  const kind = leaveKindOf(vacation);
+  if (kind === "full") return null;
+  const from = vacation.fromMin ?? (kind === "afternoon" ? 14 * 60 : 9 * 60);
+  const to = vacation.toMin ?? (kind === "afternoon" ? 18 * 60 : 13 * 60);
+  return { from, to };
+}
+
+export function vacationLabel(vacation: Vacation): string {
+  const kind = leaveKindOf(vacation);
+  const name = vacation.title || (kind === "morning" ? "오전 반차" : kind === "afternoon" ? "오후 반차" : "휴가");
+  const window = leaveWindow(vacation);
+  if (!window) return name;
+  return `${name} ${formatClock(window.from)}–${formatClock(window.to)}`;
+}
+
+export function vacationsOn(date: string, vacations: Vacation[]): Vacation[] {
+  return vacations.filter((item) => item.start <= date && date <= item.end);
+}
+
 export function vacationOn(date: string, vacations: Vacation[]): Vacation | null {
-  return vacations.find((item) => item.start <= date && date <= item.end) ?? null;
+  return vacationsOn(date, vacations).find((item) => leaveKindOf(item) === "full") ?? null;
 }
 
 export function visibleRange(plan: DayPlan): { start: number; end: number } {
@@ -273,18 +298,6 @@ function placeChains(chains: Chain[], wake: number): Placement {
       }
     }
 
-    if (start - cursor >= 15) {
-      const gap = start - cursor;
-      blocks.push({
-        id: `gap-${cursor}-${start}`,
-        label: `여유 ${formatDuration(gap)}`,
-        detail: placed ? "다음 행동 전 1시간 텀이 들어 있습니다." : "일어난 뒤, 준비를 시작하기 전까지입니다.",
-        start: cursor,
-        end: start,
-        tone: "gap",
-      });
-    }
-
     let time = start;
     for (const step of chain.steps) {
       const detail =
@@ -328,6 +341,62 @@ function placeChains(chains: Chain[], wake: number): Placement {
   }
 
   return { blocks, warnings, cursor, placed };
+}
+
+function freeBlock(start: number, end: number, before: string | null, after: string | null, untilBed: boolean): TimeBlock {
+  const span = end - start;
+  let detail: string;
+  if (untilBed && before) detail = `${before} 이후, 취침 전까지 남은 시간입니다.`;
+  else if (before && after) detail = `${before}와 ${after} 사이에 남은 시간입니다.`;
+  else if (after) detail = `${after} 전까지, 다른 일정을 빼고 남은 시간입니다.`;
+  else detail = "다른 일정을 빼고 남은 시간입니다.";
+  if (before && after && span < RULES.bufferMin) detail = `${detail} 1시간 텀보다 짧습니다.`;
+  else if (before && after) detail = `${detail} 행동 사이 1시간이 들어 있습니다.`;
+  return {
+    id: `gap-${start}-${end}`,
+    label: `여유 ${formatDuration(span)}`,
+    detail,
+    start,
+    end,
+    tone: "gap",
+  };
+}
+
+/** 기상부터 취침까지, 일정과 반차가 차지한 시간을 빼고 남는 구간만 여유로 만든다. */
+function fillFreeTime(blocks: TimeBlock[], wake: number, bed: number): TimeBlock[] {
+  const occupied = blocks
+    .filter((block) => block.tone !== "gap" && block.end > block.start)
+    .map((block) => ({
+      start: Math.max(block.start, wake),
+      end: Math.min(block.end, bed),
+      label: block.label,
+    }))
+    .filter((block) => block.end - block.start >= 1)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  if (occupied.length === 0 || bed <= wake) return [];
+
+  const merged: { start: number; end: number; label: string }[] = [];
+  for (const block of occupied) {
+    const last = merged[merged.length - 1];
+    if (last && block.start <= last.end) {
+      if (block.end > last.end) {
+        last.end = block.end;
+        last.label = block.label;
+      }
+    } else merged.push({ ...block });
+  }
+
+  const gaps: TimeBlock[] = [];
+  let cursor = wake;
+  merged.forEach((block, index) => {
+    if (block.start - cursor >= 15) {
+      const previous = index > 0 ? merged[index - 1].label : null;
+      gaps.push(freeBlock(cursor, block.start, previous, block.label, false));
+    }
+    cursor = Math.max(cursor, block.end);
+  });
+  if (bed - cursor >= 15) gaps.push(freeBlock(cursor, bed, merged[merged.length - 1].label, null, true));
+  return gaps;
 }
 
 function checklistFor(chain: Chain, blocks: TimeBlock[], wake: number): CheckGroup {
@@ -469,16 +538,6 @@ export function planRange(
 
     const earliestBed = placement.placed ? placement.cursor + RULES.bufferMin : recommended;
     const bed = Math.max(recommended, earliestBed);
-    if (placement.placed && bed - placement.cursor >= 15) {
-      placement.blocks.push({
-        id: `gap-bed-${day}`,
-        label: `여유 ${formatDuration(bed - placement.cursor)}`,
-        detail: "취침 전 여유입니다. 마지막 행동 뒤 1시간 텀이 들어 있습니다.",
-        start: placement.cursor,
-        end: bed,
-        tone: "gap",
-      });
-    }
 
     const sleepTonight = tomorrowWake + 1440 - bed;
     if (bed > recommended) {
@@ -489,10 +548,34 @@ export function planRange(
     }
 
     const holidays = holidaysOn(day);
-    const vacation = vacationOn(day, vacations);
+    const leaves = vacationsOn(day, vacations);
+    const vacation = leaves.find((item) => leaveKindOf(item) === "full") ?? null;
     if (vacation && dayEvents.some((event) => event.kind === "commute")) {
       pushWarning(warnings, "휴가로 표시된 날인데 출근이 있습니다.");
     }
+    const commuteIds = new Set(dayEvents.filter((event) => event.kind === "commute").map((event) => event.id));
+    for (const leave of leaves) {
+      const window = leaveWindow(leave);
+      if (!window) continue;
+      placement.blocks.push({
+        id: `leave-${leave.id}`,
+        label: vacationLabel(leave),
+        detail: "반차",
+        start: window.from,
+        end: window.to,
+        tone: "leave",
+      });
+      const overlaps = placement.blocks.some(
+        (block) =>
+          block.eventId != null &&
+          commuteIds.has(block.eventId) &&
+          block.start < window.to &&
+          window.from < block.end,
+      );
+      if (overlaps) pushWarning(warnings, `${vacationLabel(leave)} 시간과 출근이 겹칩니다.`);
+    }
+    placement.blocks.push(...fillFreeTime(placement.blocks, wake, bed));
+    placement.blocks.sort((a, b) => a.start - b.start || a.end - b.end);
     if (holidays.some((item) => item.off) && dayEvents.some((event) => event.kind === "commute")) {
       pushWarning(warnings, "공휴일인데 출근이 있습니다.");
     }
@@ -509,6 +592,7 @@ export function planRange(
       warnings,
       checklist: chains.map((chain) => checklistFor(chain, placement.blocks, wake)),
       vacation,
+      leaves,
       holidays,
     };
     plans.set(day, plan);
@@ -628,6 +712,35 @@ export function selfCheck(): string | null {
   if (!holidaysOn("2026-10-01").some((item) => item.name === "국군의 날" && !item.off)) return "국군의 날";
   if (holidaysOn("2026-10-31").some((item) => item.off)) return "10월 31일";
   if (!holidaysOn("2026-08-17").some((item) => item.off)) return "광복절 대체";
+
+  const morningLeave: Vacation = {
+    id: "am",
+    title: "오전 반차",
+    start: date,
+    end: date,
+    leave: "morning",
+    fromMin: 9 * 60,
+    toMin: 13 * 60,
+  };
+  const halfOverlap = planRange(date, 1, [car], [morningLeave], {}).get(date);
+  const halfBlock = halfOverlap?.blocks.find((block) => block.id === "leave-am");
+  if (!halfBlock || halfBlock.start !== 9 * 60 || halfBlock.end !== 13 * 60) return "half block";
+  const halfOnly = planRange(date, 1, [], [morningLeave], {}).get(date);
+  const halfFree = halfOnly?.blocks.filter((block) => block.tone === "gap") ?? [];
+  if (halfFree.length !== 2 || halfFree[0].start !== 5 * 60 || halfFree[0].end !== 9 * 60 || halfFree[1].start !== 13 * 60) {
+    return `half free ${halfFree.map((block) => `${block.start}-${block.end}`).join(",")}`;
+  }
+  if (halfOverlap?.vacation) return "half painted as full day";
+  if (!halfOverlap?.warnings.some((warning) => warning.includes("겹칩니다"))) return "half overlap";
+
+  const later: PlanEvent = { ...car, id: "later", atMin: 15 * 60, stayMin: 4 * 60 };
+  const halfClear = planRange(date, 1, [later], [morningLeave], {}).get(date);
+  if (halfClear?.warnings.some((warning) => warning.includes("겹칩니다") || warning.includes("휴가로"))) {
+    return `false half ${halfClear.warnings.join("|")}`;
+  }
+
+  const legacy = planRange(date, 1, [car], [{ id: "old", title: "휴가", start: date, end: date }], {}).get(date);
+  if (!legacy?.vacation || !legacy.warnings.some((warning) => warning.includes("휴가로"))) return "legacy vacation";
   return null;
 }
 

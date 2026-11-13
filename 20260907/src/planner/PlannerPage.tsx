@@ -1,11 +1,33 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { DayView, Legend, MonthView, WeekView, YearView } from "./CalendarViews";
 import { addDays, addDaysKey, formatHeading, parseDate, planRange, startOfDay, startOfWeek, toKey, weekdayLong } from "./logic";
 import { SidePanel } from "./SidePanel";
 import { loadStore, saveStore } from "./storage";
-import type { PlanEvent, Vacation, ViewMode } from "./types";
+import type { PlanEvent, Store, Vacation, ViewMode } from "./types";
+import {
+  canConnectVault,
+  loadVaultHandle,
+  mergeStores,
+  pickVaultFolder,
+  readVaultFile,
+  requestVaultPermission,
+  saveVaultHandle,
+  toStore,
+  vaultPermission,
+  writeVaultFile,
+  type SyncFile,
+} from "./vaultSync";
 import "./planner.css";
+
+function syncText(label: SyncLabel, vaultName: string): string {
+  if (label === "checking") return "보관함 확인 중";
+  if (label === "saving") return "저장 중";
+  if (label === "saved") return vaultName ? `${vaultName}/planner.json 자동 저장` : "planner.json 자동 저장";
+  if (label === "error") return "보관함 저장 실패";
+  if (label === "unsupported") return "이 브라우저는 폴더 자동 저장을 지원하지 않습니다";
+  return "";
+}
 
 function daySpan(start: string, end: string): number {
   return Math.round((parseDate(end).getTime() - parseDate(start).getTime()) / 86400000) + 1;
@@ -30,16 +52,173 @@ function visibleBounds(view: ViewMode, cursor: Date, selected: string): { start:
   return { start: toKey(start), end: toKey(end) };
 }
 
+type SyncLabel = "checking" | "need-connect" | "need-permission" | "saving" | "saved" | "error" | "unsupported";
+
 export function PlannerPage() {
   const [store, setStore] = useState(loadStore);
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const [selected, setSelected] = useState(() => toKey(new Date()));
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [syncLabel, setSyncLabel] = useState<SyncLabel>("checking");
+  const [vaultName, setVaultName] = useState("");
+  const vaultRef = useRef<FileSystemDirectoryHandle | null>(null);
+  const revisionRef = useRef(0);
+  const applyingRemote = useRef(false);
+  const savingRef = useRef(false);
+  const pendingUpload = useRef(false);
+  const sawHydrated = useRef(false);
+  const syncLabelRef = useRef<SyncLabel>("checking");
+  syncLabelRef.current = syncLabel;
 
   useEffect(() => {
-    saveStore(store);
-  }, [store]);
+    let cancel = false;
+    async function hydrate() {
+      if (!canConnectVault()) {
+        if (!cancel) {
+          setSyncLabel("unsupported");
+          setHydrated(true);
+        }
+        return;
+      }
+      try {
+        const handle = await loadVaultHandle();
+        if (cancel) return;
+        if (!handle) {
+          setSyncLabel("need-connect");
+          setHydrated(true);
+          return;
+        }
+        vaultRef.current = handle;
+        setVaultName(handle.name);
+        const permission = await vaultPermission(handle);
+        if (permission !== "granted") {
+          setSyncLabel("need-permission");
+          setHydrated(true);
+          return;
+        }
+        const file = await readVaultFile(handle);
+        if (cancel) return;
+        const local = loadStore();
+        const merged = mergeStores(local, file ? toStore(file) : null);
+        revisionRef.current = file?.revision ?? 0;
+        if (JSON.stringify(merged) !== JSON.stringify(local)) {
+          applyingRemote.current = true;
+          setStore(merged);
+        }
+        const fileStore = file ? toStore(file) : null;
+        if (!fileStore || JSON.stringify(fileStore) !== JSON.stringify(merged)) pendingUpload.current = true;
+        setSyncLabel("saved");
+      } catch {
+        if (!cancel) setSyncLabel("need-connect");
+      } finally {
+        if (!cancel) setHydrated(true);
+      }
+    }
+    void hydrate();
+    return () => {
+      cancel = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const upload = pendingUpload.current;
+    const justHydrated = !sawHydrated.current;
+    sawHydrated.current = true;
+    if (applyingRemote.current) {
+      applyingRemote.current = false;
+      saveStore(store);
+      if (!upload) return;
+    } else if (justHydrated && !upload) {
+      saveStore(store);
+      return;
+    } else {
+      saveStore(store);
+    }
+    if (upload) pendingUpload.current = false;
+    const dir = vaultRef.current;
+    const label = syncLabelRef.current;
+    if (!dir || label === "checking" || label === "need-connect" || label === "need-permission" || label === "unsupported") return;
+    const handle = window.setTimeout(() => {
+      void saveToVault(dir, store);
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [store, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const id = window.setInterval(() => {
+      void pullVault();
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [hydrated]);
+
+  async function saveToVault(dir: FileSystemDirectoryHandle, current: Store) {
+    savingRef.current = true;
+    setSyncLabel("saving");
+    revisionRef.current += 1;
+    const file: SyncFile = {
+      ...current,
+      revision: revisionRef.current,
+      savedAt: new Date().toISOString(),
+    };
+    try {
+      await writeVaultFile(dir, file);
+      setSyncLabel("saved");
+    } catch {
+      revisionRef.current -= 1;
+      setSyncLabel("error");
+    } finally {
+      savingRef.current = false;
+    }
+  }
+
+  async function pullVault() {
+    const dir = vaultRef.current;
+    if (!dir || savingRef.current) return;
+    const permission = await vaultPermission(dir);
+    if (permission !== "granted") return;
+    const file = await readVaultFile(dir);
+    if (!file || file.revision <= revisionRef.current) return;
+    applyingRemote.current = true;
+    revisionRef.current = file.revision;
+    setStore(toStore(file));
+    setSyncLabel("saved");
+  }
+
+  async function connectVault() {
+    if (!canConnectVault()) {
+      setSyncLabel("unsupported");
+      return;
+    }
+    try {
+      let dir = vaultRef.current;
+      if (!dir) {
+        dir = await pickVaultFolder();
+        vaultRef.current = dir;
+        await saveVaultHandle(dir);
+      }
+      setVaultName(dir.name);
+      const permission = await requestVaultPermission(dir);
+      if (permission !== "granted") {
+        setSyncLabel("need-permission");
+        return;
+      }
+      const existing = await readVaultFile(dir);
+      const merged = mergeStores(store, existing ? toStore(existing) : null);
+      revisionRef.current = existing?.revision ?? revisionRef.current;
+      if (JSON.stringify(merged) !== JSON.stringify(store)) {
+        applyingRemote.current = true;
+        setStore(merged);
+      }
+      await saveToVault(dir, merged);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setSyncLabel("error");
+    }
+  }
 
   useEffect(() => {
     const previous = document.title;
@@ -152,6 +331,15 @@ export function PlannerPage() {
           <Link to="/production" className="tp-back">
             조회 화면
           </Link>
+          <div className="tp-sync">
+            {syncLabel === "need-connect" || syncLabel === "need-permission" ? (
+              <button type="button" onClick={() => void connectVault()}>
+                {syncLabel === "need-connect" ? "보관함 연결" : "보관함 허용"}
+              </button>
+            ) : (
+              <span>{syncText(syncLabel, vaultName)}</span>
+            )}
+          </div>
         </div>
       </header>
       <div className="tp-body">
