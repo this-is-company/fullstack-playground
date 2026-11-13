@@ -5,7 +5,7 @@
 | 경로 | 설명 |
 |------|------|
 | [backend/](backend/) | Java/Kotlin/Python 백엔드·인프라 샘플 (Nexus/Postgres/Keycloak) |
-| [service/](service/) | 프론트+백엔드가 묶인 **서비스** 샘플 (첫 번째: [shop](service/shop/)) |
+| [service/](service/) | 프론트+백엔드가 묶인 **서비스** 샘플 ([shop](service/shop/), [cascade](service/cascade/)) |
 
 ```bash
 # 인프라 (backend 샘플용)

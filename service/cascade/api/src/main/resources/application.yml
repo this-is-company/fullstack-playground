@@ -1,0 +1,34 @@
+server:
+  port: 8140
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:cascade;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+# 20 × 30 × 40개 팀 코드 × 75행 = 1,800,000행.
+# 480만 행에서는 팀 조회가 약 800ms였다. 75행으로 줄여 200ms대에 맞춘다.
+# 부모 id 동등 비교만으로는 이 건수도 1ms 근처라, 조회 SQL이 이름 키를 한 행씩 읽게 해 두었다.
+seed:
+  divisions: 20
+  departments-per-division: 30
+  teams-per-department: 40
+  repeats-per-team: 75
+
+app:
+  cors-origin: http://localhost:5175
+
+logging:
+  level:
+    com.example.cascade: INFO
