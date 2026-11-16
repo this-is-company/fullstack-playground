@@ -11,7 +11,7 @@ import {
   parseDate,
   RULES,
 } from "./logic";
-import type { DayPlan, EventKind, LeaveKind, PlanEvent, SleepInput, Transport, Vacation } from "./types";
+import type { DayPlan, Diary, EventKind, LeaveKind, PlanEvent, SleepInput, Transport, Vacation } from "./types";
 
 interface Draft {
   title: string;
@@ -61,6 +61,7 @@ interface SidePanelProps {
   events: PlanEvent[];
   vacations: Vacation[];
   sleep: SleepInput;
+  diary: Diary;
   editing: PlanEvent | null;
   onSave: (event: PlanEvent) => void;
   onDelete: (id: string) => void;
@@ -70,6 +71,7 @@ interface SidePanelProps {
   onDeleteVacation: (id: string) => void;
   onSetSleep: (date: string, bed: number) => void;
   onClearSleep: (date: string) => void;
+  onSetDiary: (date: string, text: string) => void;
   onOpenDay: () => void;
 }
 
@@ -79,6 +81,7 @@ export function SidePanel({
   events,
   vacations,
   sleep,
+  diary,
   editing,
   onSave,
   onDelete,
@@ -88,6 +91,7 @@ export function SidePanel({
   onDeleteVacation,
   onSetSleep,
   onClearSleep,
+  onSetDiary,
   onOpenDay,
 }: SidePanelProps) {
   const [draft, setDraft] = useState<Draft>(() => blank(date));
@@ -263,6 +267,16 @@ export function SidePanel({
           하루 시간표
         </button>
       </header>
+
+      <section className="tp-card tp-diary">
+        <h3>하루 일기</h3>
+        <textarea
+          value={diary[date] ?? ""}
+          placeholder="이 날의 일을 적어 둡니다."
+          onChange={(event) => onSetDiary(date, event.target.value)}
+        />
+        <p>보관함을 연결하면 아이폰 Obsidian의 일기 폴더에 {date}.md 로 같은 글이 보입니다.</p>
+      </section>
 
       {plan && (
         <section className="tp-card">

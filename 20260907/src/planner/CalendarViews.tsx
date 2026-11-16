@@ -16,7 +16,7 @@ import {
   weekdayIndex,
   weekdayShort,
 } from "./logic";
-import type { DayPlan, Holiday, PlanEvent, TimeBlock, Vacation } from "./types";
+import type { DayPlan, Diary, Holiday, PlanEvent, TimeBlock, Vacation } from "./types";
 
 interface CalendarProps {
   cursor: Date;
@@ -24,6 +24,7 @@ interface CalendarProps {
   plans: Map<string, DayPlan>;
   events: PlanEvent[];
   vacations: Vacation[];
+  diary: Diary;
   selectedEventId: string | null;
   onSelectDate: (date: string) => void;
   onOpenDay: (date: string) => void;
@@ -325,7 +326,7 @@ export function WeekView({ cursor, selected, plans, selectedEventId, onSelectDat
   );
 }
 
-export function MonthView({ cursor, selected, events, vacations, onSelectDate, onOpenDay }: CalendarProps) {
+export function MonthView({ cursor, selected, events, vacations, diary, onSelectDate, onOpenDay }: CalendarProps) {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
   const start = startOfWeek(first);
   const days = Array.from({ length: 42 }, (_, index) => addDays(start, index));
@@ -357,6 +358,7 @@ export function MonthView({ cursor, selected, events, vacations, onSelectDate, o
               onDoubleClick={() => onOpenDay(key)}
             >
               <b>{day.getDate()}</b>
+              {diary[key]?.trim() && <em className="tp-pill is-diary">일기</em>}
               {dayLeaves.map((leave) => (
                 <em key={leave.id} className={leaveKindOf(leave) === "full" ? "tp-pill is-vac" : "tp-pill is-half"}>
                   {vacationLabel(leave)}

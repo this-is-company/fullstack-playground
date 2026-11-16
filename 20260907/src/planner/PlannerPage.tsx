@@ -4,17 +4,20 @@ import { DayView, Legend, MonthView, WeekView, YearView } from "./CalendarViews"
 import { addDays, addDaysKey, formatHeading, parseDate, planRange, startOfDay, startOfWeek, toKey, weekdayLong } from "./logic";
 import { SidePanel } from "./SidePanel";
 import { loadStore, saveStore } from "./storage";
-import type { PlanEvent, Store, Vacation, ViewMode } from "./types";
+import type { Diary, PlanEvent, Store, Vacation, ViewMode } from "./types";
 import {
+  applyDiaryNotes,
   canConnectVault,
   loadVaultHandle,
   mergeStores,
   pickVaultFolder,
+  readDiaryNotes,
   readVaultFile,
   requestVaultPermission,
   saveVaultHandle,
   toStore,
   vaultPermission,
+  writeDiaryNotes,
   writeVaultFile,
   type SyncFile,
 } from "./vaultSync";
@@ -23,7 +26,7 @@ import "./planner.css";
 function syncText(label: SyncLabel, vaultName: string): string {
   if (label === "checking") return "보관함 확인 중";
   if (label === "saving") return "저장 중";
-  if (label === "saved") return vaultName ? `${vaultName}/planner.json 자동 저장` : "planner.json 자동 저장";
+  if (label === "saved") return vaultName ? `${vaultName}에 일정과 일기 자동 저장` : "일정과 일기 자동 저장";
   if (label === "error") return "보관함 저장 실패";
   if (label === "unsupported") return "이 브라우저는 폴더 자동 저장을 지원하지 않습니다";
   return "";
@@ -69,6 +72,9 @@ export function PlannerPage() {
   const savingRef = useRef(false);
   const pendingUpload = useRef(false);
   const sawHydrated = useRef(false);
+  const storeRef = useRef(store);
+  const diaryBaseline = useRef<Diary | null>(null);
+  storeRef.current = store;
   const syncLabelRef = useRef<SyncLabel>("checking");
   syncLabelRef.current = syncLabel;
 
@@ -101,7 +107,11 @@ export function PlannerPage() {
         const file = await readVaultFile(handle);
         if (cancel) return;
         const local = loadStore();
+        const notes = await readDiaryNotes(handle);
+        if (cancel) return;
         const merged = mergeStores(local, file ? toStore(file) : null);
+        merged.diary = applyDiaryNotes(merged.diary, notes, null).diary;
+        diaryBaseline.current = { ...merged.diary };
         revisionRef.current = file?.revision ?? 0;
         if (JSON.stringify(merged) !== JSON.stringify(local)) {
           applyingRemote.current = true;
@@ -166,6 +176,10 @@ export function PlannerPage() {
     };
     try {
       await writeVaultFile(dir, file);
+      const previous = diaryBaseline.current ?? {};
+      const removeDates = Object.keys(previous).filter((date) => !current.diary?.[date]);
+      await writeDiaryNotes(dir, current.diary ?? {}, removeDates);
+      diaryBaseline.current = { ...(current.diary ?? {}) };
       setSyncLabel("saved");
     } catch {
       revisionRef.current -= 1;
@@ -180,11 +194,24 @@ export function PlannerPage() {
     if (!dir || savingRef.current) return;
     const permission = await vaultPermission(dir);
     if (permission !== "granted") return;
+    const notes = await readDiaryNotes(dir);
     const file = await readVaultFile(dir);
-    if (!file || file.revision <= revisionRef.current) return;
+    if (file && file.revision > revisionRef.current) {
+      const remote = toStore(file);
+      remote.diary = applyDiaryNotes(remote.diary, notes, null).diary;
+      diaryBaseline.current = { ...remote.diary };
+      applyingRemote.current = true;
+      revisionRef.current = file.revision;
+      setStore(remote);
+      setSyncLabel("saved");
+      return;
+    }
+    const applied = applyDiaryNotes(storeRef.current.diary ?? {}, notes, diaryBaseline.current);
+    if (!applied.changed) return;
+    diaryBaseline.current = { ...applied.diary };
     applyingRemote.current = true;
-    revisionRef.current = file.revision;
-    setStore(toStore(file));
+    pendingUpload.current = true;
+    setStore((current) => ({ ...current, diary: applied.diary }));
     setSyncLabel("saved");
   }
 
@@ -207,7 +234,10 @@ export function PlannerPage() {
         return;
       }
       const existing = await readVaultFile(dir);
+      const notes = await readDiaryNotes(dir);
       const merged = mergeStores(store, existing ? toStore(existing) : null);
+      merged.diary = applyDiaryNotes(merged.diary, notes, null).diary;
+      diaryBaseline.current = { ...merged.diary };
       revisionRef.current = existing?.revision ?? revisionRef.current;
       if (JSON.stringify(merged) !== JSON.stringify(store)) {
         applyingRemote.current = true;
@@ -232,7 +262,7 @@ export function PlannerPage() {
   const plans = useMemo(() => {
     const from = addDaysKey(bounds.start, -21);
     return planRange(from, daySpan(from, bounds.end), store.events, store.vacations, store.sleep);
-  }, [bounds, store]);
+  }, [bounds, store.events, store.vacations, store.sleep]);
 
   const editing = store.events.find((event) => event.id === editingId) ?? null;
 
@@ -280,6 +310,7 @@ export function PlannerPage() {
     plans,
     events: store.events,
     vacations: store.vacations,
+    diary: store.diary,
     selectedEventId: editingId,
     onSelectDate: (date: string) => {
       setSelected(date);
@@ -356,6 +387,7 @@ export function PlannerPage() {
           events={store.events}
           vacations={store.vacations}
           sleep={store.sleep}
+          diary={store.diary}
           editing={editing}
           onSave={saveEvent}
           onDelete={(id) => {
@@ -372,6 +404,14 @@ export function PlannerPage() {
               const sleep = { ...current.sleep };
               delete sleep[date];
               return { ...current, sleep };
+            })
+          }
+          onSetDiary={(date, text) =>
+            setStore((current) => {
+              const diary = { ...(current.diary ?? {}) };
+              if (text) diary[date] = text;
+              else delete diary[date];
+              return { ...current, diary };
             })
           }
           onOpenDay={() => openDay(selected)}

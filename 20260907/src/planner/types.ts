@@ -36,10 +36,14 @@ export interface Vacation {
 /** 취침 시각. 해당 날짜 0시 기준 분. 음수는 전날 저녁. */
 export type SleepInput = Record<string, number>;
 
+/** 날짜별 하루 일기. 일정 계산에는 쓰지 않는다. */
+export type Diary = Record<string, string>;
+
 export interface Store {
   events: PlanEvent[];
   vacations: Vacation[];
   sleep: SleepInput;
+  diary: Diary;
 }
 
 export interface Holiday {

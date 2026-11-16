@@ -1,7 +1,15 @@
-import { isStore } from "./storage";
-import type { Store } from "./types";
+import { isStore, normalizeStore } from "./storage";
+import type { Diary, Store } from "./types";
 
 export const PLANNER_FILE = "planner.json";
+export const DIARY_DIR = "일기";
+
+const DIARY_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
+
+type DirectoryEntries = FileSystemDirectoryHandle & {
+  entries(): AsyncIterable<[string, FileSystemHandle]>;
+  removeEntry(name: string): Promise<void>;
+};
 
 export interface SyncFile extends Store {
   revision: number;
@@ -79,10 +87,14 @@ export async function requestVaultPermission(handle: FileSystemDirectoryHandle):
 function asSyncFile(value: unknown): SyncFile | null {
   if (!isStore(value)) return null;
   const file = value as Partial<SyncFile>;
-  return {
+  const store = normalizeStore({
     events: file.events ?? [],
     vacations: file.vacations ?? [],
     sleep: file.sleep ?? {},
+    diary: file.diary ?? {},
+  });
+  return {
+    ...store,
     revision: typeof file.revision === "number" ? file.revision : 0,
     savedAt: typeof file.savedAt === "string" ? file.savedAt : "",
   };
@@ -108,7 +120,7 @@ export async function writeVaultFile(dir: FileSystemDirectoryHandle, file: SyncF
 }
 
 export function toStore(file: SyncFile): Store {
-  return { events: file.events, vacations: file.vacations, sleep: file.sleep };
+  return normalizeStore(file);
 }
 
 /** 이 브라우저에 넣어 둔 일정을 남기고, 파일에만 있는 일정을 더한다. */
@@ -124,5 +136,77 @@ export function mergeStores(local: Store, file: Store | null): Store {
   for (const vacation of file.vacations) {
     if (!vacationIds.has(vacation.id)) vacations.push(vacation);
   }
-  return { events, vacations, sleep: { ...file.sleep, ...local.sleep } };
+  return {
+    events,
+    vacations,
+    sleep: { ...file.sleep, ...local.sleep },
+    diary: { ...(file.diary ?? {}), ...(local.diary ?? {}) },
+  };
+}
+
+export function normalizeDiaryNote(raw: string): string {
+  return raw.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\n$/, "");
+}
+
+/** 노트에 있는 날짜는 노트가 이긴다. baseline과 다른 로컬 수정은 유지한다. */
+export function applyDiaryNotes(local: Diary, notes: Diary, baseline: Diary | null): { diary: Diary; changed: boolean } {
+  const diary = { ...local };
+  let changed = false;
+  for (const [date, raw] of Object.entries(notes)) {
+    if (!DIARY_FILE.test(`${date}.md`)) continue;
+    const text = normalizeDiaryNote(raw);
+    const current = diary[date] ?? "";
+    if (current === text) continue;
+    if (baseline && (local[date] ?? "") !== (baseline[date] ?? "")) continue;
+    if (text) diary[date] = text;
+    else delete diary[date];
+    changed = true;
+  }
+  if (baseline) {
+    for (const date of Object.keys(baseline)) {
+      if (date in notes) continue;
+      if ((local[date] ?? "") !== (baseline[date] ?? "")) continue;
+      if (!diary[date]) continue;
+      delete diary[date];
+      changed = true;
+    }
+  }
+  return { diary, changed };
+}
+
+export async function readDiaryNotes(dir: FileSystemDirectoryHandle): Promise<Diary> {
+  try {
+    const folder = (await dir.getDirectoryHandle(DIARY_DIR)) as DirectoryEntries;
+    const notes: Diary = {};
+    for await (const [name, handle] of folder.entries()) {
+      const matched = DIARY_FILE.exec(name);
+      if (!matched || handle.kind !== "file") continue;
+      const file = await (handle as FileSystemFileHandle).getFile();
+      notes[matched[1]] = await file.text();
+    }
+    return notes;
+  } catch {
+    return {};
+  }
+}
+
+export async function writeDiaryNotes(dir: FileSystemDirectoryHandle, diary: Diary, removeDates: string[]): Promise<void> {
+  const folder = (await dir.getDirectoryHandle(DIARY_DIR, { create: true })) as DirectoryEntries;
+  for (const [date, text] of Object.entries(diary)) {
+    if (!text || !DIARY_FILE.test(`${date}.md`)) continue;
+    const handle = await folder.getFileHandle(`${date}.md`, { create: true });
+    const existing = normalizeDiaryNote(await (await handle.getFile()).text());
+    if (existing === normalizeDiaryNote(text)) continue;
+    const writable = await handle.createWritable();
+    await writable.write(text.endsWith("\n") ? text : `${text}\n`);
+    await writable.close();
+  }
+  for (const date of removeDates) {
+    if (diary[date] || !DIARY_FILE.test(`${date}.md`)) continue;
+    try {
+      await folder.removeEntry(`${date}.md`);
+    } catch {
+      // 이미 없는 노트는 그대로 둔다.
+    }
+  }
 }
