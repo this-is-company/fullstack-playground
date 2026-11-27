@@ -4,6 +4,17 @@ export type EventKind = "home" | "commute" | "outing" | "trip";
 
 export type Transport = "car" | "transit" | "basic";
 
+/** 바깥 일정의 이동 구간 또는 머무는 시간 안에 겹쳐 놓는 구간. */
+export type SlicePlace = "travel" | "stay";
+
+export interface PlanSlice {
+  id: string;
+  title: string;
+  place: SlicePlace;
+  fromMin: number;
+  toMin: number;
+}
+
 export interface PlanEvent {
   id: string;
   title: string;
@@ -15,6 +26,7 @@ export interface PlanEvent {
   transport: Transport;
   exercise: boolean;
   note: string;
+  slices?: PlanSlice[];
 }
 
 /** full은 월차·연차처럼 하루 종일. 반차는 시각이 있다. */

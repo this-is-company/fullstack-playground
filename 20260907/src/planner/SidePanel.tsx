@@ -5,13 +5,15 @@ import {
   fromHm,
   kindLabel,
   leaveKindOf,
+  sliceHost,
+  straySlices,
   leaveWindow,
   toHm,
   weekdayLong,
   parseDate,
   RULES,
 } from "./logic";
-import type { DayPlan, Diary, EventKind, LeaveKind, PlanEvent, SleepInput, Transport, Vacation } from "./types";
+import type { DayPlan, Diary, EventKind, LeaveKind, PlanEvent, PlanSlice, SlicePlace, SleepInput, Transport, Vacation } from "./types";
 
 interface Draft {
   title: string;
@@ -72,6 +74,8 @@ interface SidePanelProps {
   onSetSleep: (date: string, bed: number) => void;
   onClearSleep: (date: string) => void;
   onSetDiary: (date: string, text: string) => void;
+  onAddSlice: (eventId: string, slice: PlanSlice) => void;
+  onDeleteSlice: (eventId: string, sliceId: string) => void;
   onOpenDay: () => void;
 }
 
@@ -92,6 +96,8 @@ export function SidePanel({
   onSetSleep,
   onClearSleep,
   onSetDiary,
+  onAddSlice,
+  onDeleteSlice,
   onOpenDay,
 }: SidePanelProps) {
   const [draft, setDraft] = useState<Draft>(() => blank(date));
@@ -106,6 +112,12 @@ export function SidePanel({
   const [sleepOn, setSleepOn] = useState(false);
   const [sleepAt, setSleepAt] = useState("22:00");
   const [afterMidnight, setAfterMidnight] = useState(false);
+  const [sliceFor, setSliceFor] = useState<string | null>(null);
+  const [sliceTitle, setSliceTitle] = useState("");
+  const [slicePlace, setSlicePlace] = useState<SlicePlace>("stay");
+  const [sliceFrom, setSliceFrom] = useState("11:00");
+  const [sliceTo, setSliceTo] = useState("12:00");
+  const [sliceError, setSliceError] = useState("");
 
   useEffect(() => {
     if (editing) {
@@ -175,6 +187,7 @@ export function SidePanel({
       transport: draft.kind === "home" ? "basic" : draft.transport,
       exercise: draft.kind === "commute" && draft.exercise,
       note: draft.note.trim(),
+      slices: editing?.slices,
     });
     setError("");
   }
@@ -249,6 +262,40 @@ export function SidePanel({
     const window = leaveWindow(vacation);
     if (!window) return vacation.start === vacation.end ? vacation.start : `${vacation.start} – ${vacation.end}`;
     return `${vacation.start} ${formatClock(window.from)}–${formatClock(window.to)}`;
+  }
+
+  function openSlice(event: PlanEvent) {
+    const blocks = plan?.blocks ?? [];
+    const canTravel = blocks.some((block) => block.eventId === event.id && block.tone === "travel");
+    setSliceFor(event.id);
+    setSliceTitle("");
+    setSlicePlace(canTravel ? "travel" : "stay");
+    setSliceFrom(canTravel ? "08:20" : "11:00");
+    setSliceTo(canTravel ? "09:00" : "12:00");
+    setSliceError("");
+  }
+
+  function addSlice(event: FormEvent, item: PlanEvent) {
+    event.preventDefault();
+    const title = sliceTitle.trim();
+    if (!title) {
+      setSliceError("이름을 적어 주세요.");
+      return;
+    }
+    const fromMin = fromHm(sliceFrom);
+    const toMin = fromHm(sliceTo);
+    if (fromMin == null || toMin == null || toMin <= fromMin) {
+      setSliceError("끝나는 시각이 시작보다 뒤여야 합니다.");
+      return;
+    }
+    const host = sliceHost(plan?.blocks ?? [], item.id, slicePlace, fromMin, toMin);
+    if (!host) {
+      setSliceError(slicePlace === "travel" ? "가는 길이나 오는 길 안에 다 들어가야 합니다." : "머무는 시간 안에 다 들어가야 합니다.");
+      return;
+    }
+    onAddSlice(item.id, { id: uid(), title, place: slicePlace, fromMin, toMin });
+    setSliceTitle("");
+    setSliceError("");
   }
 
   const stayLabel = draft.kind === "home" ? "하는 시간" : draft.kind === "commute" ? "회사에 있는 시간" : "그곳에 있는 시간";
@@ -414,20 +461,83 @@ export function SidePanel({
         <h3>이 날의 일정</h3>
         {dayEvents.length === 0 && <p className="tp-note">아직 없습니다. 아래 칸에 출근, 외출, 놀러가기, 일상을 넣으면 준비와 이동이 붙습니다.</p>}
         <ul className="tp-event-list">
-          {dayEvents.map((event) => (
-            <li key={event.id}>
-              <button type="button" onClick={() => onEdit(event.id)}>
-                <b>{event.title}</b>
-                <small>
-                  {kindLabel(event.kind)}
-                  {event.atMin != null ? ` · ${event.kind === "home" ? "시작" : "도착"} ${formatClock(event.atMin)}` : " · 앞 일정에 이어서"}
-                </small>
-              </button>
-              <button type="button" className="tp-danger" onClick={() => onDelete(event.id)} aria-label={`${event.title} 삭제`}>
-                삭제
-              </button>
-            </li>
-          ))}
+          {dayEvents.map((event) => {
+            const blocks = plan?.blocks ?? [];
+            const canTravel = blocks.some((block) => block.eventId === event.id && block.tone === "travel");
+            const canStay = blocks.some((block) => block.eventId === event.id && block.tone === "stay");
+            const outside = straySlices(event, blocks);
+            return (
+              <li key={event.id} className="tp-event-item">
+                <div className="tp-event-row">
+                  <button type="button" onClick={() => onEdit(event.id)}>
+                    <b>{event.title}</b>
+                    <small>
+                      {kindLabel(event.kind)}
+                      {event.atMin != null ? ` · ${event.kind === "home" ? "시작" : "도착"} ${formatClock(event.atMin)}` : " · 앞 일정에 이어서"}
+                    </small>
+                  </button>
+                  <button type="button" className="tp-danger" onClick={() => onDelete(event.id)} aria-label={`${event.title} 삭제`}>
+                    삭제
+                  </button>
+                </div>
+                {(event.slices ?? []).length > 0 && (
+                  <ul className="tp-slice-list">
+                    {(event.slices ?? []).map((slice) => (
+                      <li key={slice.id}>
+                        <span>
+                          {slice.title} · {slice.place === "travel" ? "이동" : "머무는 시간"} · {formatClock(slice.fromMin)}–{formatClock(slice.toMin)}
+                          {outside.some((item) => item.id === slice.id) ? " · 구간 밖" : ""}
+                        </span>
+                        <button type="button" className="tp-danger" onClick={() => onDeleteSlice(event.id, slice.id)} aria-label={`${slice.title} 삭제`}>
+                          삭제
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {(canTravel || canStay) && sliceFor !== event.id && (
+                  <button type="button" className="tp-text-btn" onClick={() => openSlice(event)}>
+                    이 안에 넣기
+                  </button>
+                )}
+                {sliceFor === event.id && (
+                  <form className="tp-form tp-slice-form" onSubmit={(formEvent) => addSlice(formEvent, event)}>
+                    <label>
+                      이름
+                      <input value={sliceTitle} onChange={(input) => setSliceTitle(input.target.value)} placeholder="영화, 회의, 티타임" />
+                    </label>
+                    {canTravel && canStay && (
+                      <div className="tp-kinds" role="group" aria-label="겹치는 구간">
+                        <button type="button" aria-pressed={slicePlace === "travel"} className={slicePlace === "travel" ? "is-on" : ""} onClick={() => setSlicePlace("travel")}>
+                          이동
+                        </button>
+                        <button type="button" aria-pressed={slicePlace === "stay"} className={slicePlace === "stay" ? "is-on" : ""} onClick={() => setSlicePlace("stay")}>
+                          머무는 시간
+                        </button>
+                      </div>
+                    )}
+                    <div className="tp-split">
+                      <label>
+                        시작
+                        <input type="time" value={sliceFrom} onChange={(input) => setSliceFrom(input.target.value)} />
+                      </label>
+                      <label>
+                        끝
+                        <input type="time" value={sliceTo} onChange={(input) => setSliceTo(input.target.value)} />
+                      </label>
+                    </div>
+                    {sliceError && <p className="tp-form-error">{sliceError}</p>}
+                    <div className="tp-form-actions">
+                      <button type="submit">넣기</button>
+                      <button type="button" className="tp-ghost" onClick={() => setSliceFor(null)}>
+                        취소
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
         <form id="planner-form" className="tp-form" onSubmit={submit}>

@@ -4,7 +4,7 @@ import { DayView, Legend, MonthView, WeekView, YearView } from "./CalendarViews"
 import { addDays, addDaysKey, formatHeading, parseDate, planRange, startOfDay, startOfWeek, toKey, weekdayLong } from "./logic";
 import { SidePanel } from "./SidePanel";
 import { loadStore, saveStore } from "./storage";
-import type { Diary, PlanEvent, Store, Vacation, ViewMode } from "./types";
+import type { Diary, PlanEvent, PlanSlice, Store, Vacation, ViewMode } from "./types";
 import {
   applyDiaryNotes,
   canConnectVault,
@@ -430,6 +430,22 @@ export function PlannerPage() {
               else delete diary[date];
               return { ...current, diary };
             })
+          }
+          onAddSlice={(eventId, slice: PlanSlice) =>
+            setStore((current) => ({
+              ...current,
+              events: current.events.map((event) =>
+                event.id === eventId ? { ...event, slices: [...(event.slices ?? []), slice] } : event,
+              ),
+            }))
+          }
+          onDeleteSlice={(eventId, sliceId) =>
+            setStore((current) => ({
+              ...current,
+              events: current.events.map((event) =>
+                event.id === eventId ? { ...event, slices: (event.slices ?? []).filter((slice) => slice.id !== sliceId) } : event,
+              ),
+            }))
           }
           onOpenDay={() => openDay(selected)}
         />

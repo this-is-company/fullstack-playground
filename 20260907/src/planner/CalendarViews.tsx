@@ -10,13 +10,14 @@ import {
   toHm,
   toKey,
   leaveKindOf,
+  slicesOnBlock,
   vacationLabel,
   vacationsOn,
   visibleRange,
   weekdayIndex,
   weekdayShort,
 } from "./logic";
-import type { DayPlan, Diary, Holiday, PlanEvent, TimeBlock, Vacation } from "./types";
+import type { DayPlan, Diary, Holiday, PlanEvent, PlanSlice, TimeBlock, Vacation } from "./types";
 
 interface CalendarProps {
   cursor: Date;
@@ -66,8 +67,26 @@ function lanesFor(blocks: TimeBlock[]) {
   return { laneOf, count: Math.max(1, ends.length) };
 }
 
+function sliceRows(slices: PlanSlice[]) {
+  const ends: number[] = [];
+  const rowOf = new Map<string, number>();
+  const sorted = [...slices].sort((a, b) => a.fromMin - b.fromMin || a.toMin - b.toMin);
+  for (const slice of sorted) {
+    let row = ends.findIndex((end) => end <= slice.fromMin + 0.1);
+    if (row < 0) {
+      row = ends.length;
+      ends.push(slice.toMin);
+    } else {
+      ends[row] = slice.toMin;
+    }
+    rowOf.set(slice.id, row);
+  }
+  return { rowOf, count: Math.max(1, ends.length) };
+}
+
 function TimelineColumn({
   plan,
+  events,
   hourPx,
   range,
   selectedEventId,
@@ -77,6 +96,7 @@ function TimelineColumn({
   vacation,
 }: {
   plan: DayPlan;
+  events: PlanEvent[];
   hourPx: number;
   range: { start: number; end: number };
   selectedEventId: string | null;
@@ -125,6 +145,10 @@ function TimelineColumn({
         .filter((block) => block.tone !== "gap")
         .map((block) => {
           const lane = laneOf.get(block.id) ?? 0;
+          const event = events.find((item) => item.id === block.eventId);
+          const slices = event ? slicesOnBlock(event, block) : [];
+          const rows = sliceRows(slices);
+          const span = block.end - block.start;
           return (
             <button
               key={block.id}
@@ -143,6 +167,27 @@ function TimelineColumn({
                 {formatClock(block.start)}–{formatClock(block.end)}
                 {block.detail ? ` · ${block.detail}` : ""}
               </span>
+              {slices.length > 0 && span > 0 && (
+                <span className="tp-slices">
+                  {slices.map((slice) => {
+                    const row = rows.rowOf.get(slice.id) ?? 0;
+                    return (
+                      <span
+                        key={slice.id}
+                        className="tp-slice"
+                        style={{
+                          top: `${((slice.fromMin - block.start) / span) * 100}%`,
+                          height: `${((slice.toMin - slice.fromMin) / span) * 100}%`,
+                          left: `${(row * 100) / rows.count}%`,
+                          width: `${100 / rows.count}%`,
+                        }}
+                      >
+                        {slice.title}
+                      </span>
+                    );
+                  })}
+                </span>
+              )}
             </button>
           );
         })}
@@ -196,7 +241,7 @@ function AllDayChips({ plan }: { plan: DayPlan }) {
   );
 }
 
-export function DayView({ cursor, plans, selectedEventId, onSelectEvent }: CalendarProps) {
+export function DayView({ cursor, plans, events, selectedEventId, onSelectEvent }: CalendarProps) {
   const key = toKey(cursor);
   const plan = plans.get(key);
   const now = useNow();
@@ -227,6 +272,7 @@ export function DayView({ cursor, plans, selectedEventId, onSelectEvent }: Calen
           <HourGutter range={range} hourPx={hourPx} />
           <TimelineColumn
             plan={plan}
+            events={events}
             hourPx={hourPx}
             range={range}
             selectedEventId={selectedEventId}
@@ -241,7 +287,7 @@ export function DayView({ cursor, plans, selectedEventId, onSelectEvent }: Calen
   );
 }
 
-export function WeekView({ cursor, selected, plans, selectedEventId, onSelectDate, onOpenDay, onSelectEvent }: CalendarProps) {
+export function WeekView({ cursor, selected, plans, events, selectedEventId, onSelectDate, onOpenDay, onSelectEvent }: CalendarProps) {
   const start = startOfWeek(cursor);
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const now = useNow();
@@ -308,6 +354,7 @@ export function WeekView({ cursor, selected, plans, selectedEventId, onSelectDat
               <TimelineColumn
                 key={key}
                 plan={plan}
+                events={events}
                 hourPx={hourPx}
                 range={range}
                 selectedEventId={selectedEventId}

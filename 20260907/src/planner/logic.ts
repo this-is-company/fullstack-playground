@@ -6,6 +6,8 @@ import type {
   DayPlan,
   EventKind,
   PlanEvent,
+  PlanSlice,
+  SlicePlace,
   SleepInput,
   TimeBlock,
   Transport,
@@ -620,6 +622,22 @@ export function eventsOn(date: string, events: PlanEvent[]): PlanEvent[] {
     .sort((a, b) => (a.atMin ?? 24 * 60) - (b.atMin ?? 24 * 60));
 }
 
+export function sliceHost(blocks: TimeBlock[], eventId: string, place: SlicePlace, fromMin: number, toMin: number): TimeBlock | null {
+  if (!Number.isFinite(fromMin) || !Number.isFinite(toMin) || toMin <= fromMin) return null;
+  const tone = place === "travel" ? "travel" : "stay";
+  return (
+    blocks.find((block) => block.eventId === eventId && block.tone === tone && fromMin >= block.start && toMin <= block.end) ?? null
+  );
+}
+
+export function slicesOnBlock(event: PlanEvent, block: TimeBlock): PlanSlice[] {
+  return (event.slices ?? []).filter((slice) => sliceHost([block], event.id, slice.place, slice.fromMin, slice.toMin)?.id === block.id);
+}
+
+export function straySlices(event: PlanEvent, blocks: TimeBlock[]): PlanSlice[] {
+  return (event.slices ?? []).filter((slice) => !sliceHost(blocks, event.id, slice.place, slice.fromMin, slice.toMin));
+}
+
 export function kindLabel(kind: EventKind): string {
   if (kind === "home") return "일상";
   if (kind === "commute") return "출근";
@@ -741,6 +759,24 @@ export function selfCheck(): string | null {
 
   const legacy = planRange(date, 1, [car], [{ id: "old", title: "휴가", start: date, end: date }], {}).get(date);
   if (!legacy?.vacation || !legacy.warnings.some((warning) => warning.includes("휴가로"))) return "legacy vacation";
+
+  const layered: PlanEvent = {
+    ...car,
+    slices: [
+      { id: "movie", title: "영화", place: "travel", fromMin: 8 * 60 + 10, toMin: 8 * 60 + 50 },
+      { id: "meet", title: "회의", place: "stay", fromMin: 11 * 60, toMin: 12 * 60 },
+      { id: "tea", title: "티타임", place: "stay", fromMin: 11 * 60 + 30, toMin: 12 * 60 },
+    ],
+  };
+  const layeredPlan = planRange(date, 1, [layered], [], {}).get(date);
+  if (!layeredPlan || layeredPlan.wake !== carPlan.wake || layeredPlan.bed !== carPlan.bed) return "slice moved the day";
+  const go = layeredPlan.blocks.find((block) => block.id === "car-go");
+  const stay = layeredPlan.blocks.find((block) => block.id === "car-stay");
+  if (!go || !stay) return "slice blocks";
+  if (sliceHost(layeredPlan.blocks, "car", "travel", 8 * 60 + 10, 8 * 60 + 50)?.id !== "car-go") return "movie host";
+  if (sliceHost(layeredPlan.blocks, "car", "stay", 11 * 60, 12 * 60)?.id !== "car-stay") return "meeting host";
+  if (sliceHost(layeredPlan.blocks, "car", "travel", 8 * 60 + 20, 9 * 60 + 40)) return "movie crossed stay";
+  if (straySlices(layered, layeredPlan.blocks).length !== 0) return "fitted slices look stray";
   return null;
 }
 
