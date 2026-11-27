@@ -215,13 +215,14 @@ export function PlannerPage() {
     setSyncLabel("saved");
   }
 
-  async function connectVault() {
+  async function connectVault(options?: { change?: boolean }) {
     if (!canConnectVault()) {
       setSyncLabel("unsupported");
       return;
     }
+    const change = options?.change === true;
     try {
-      let dir = vaultRef.current;
+      let dir = change ? null : vaultRef.current;
       if (!dir) {
         dir = await pickVaultFolder();
         vaultRef.current = dir;
@@ -363,12 +364,28 @@ export function PlannerPage() {
             조회 화면
           </Link>
           <div className="tp-sync">
-            {syncLabel === "need-connect" || syncLabel === "need-permission" ? (
-              <button type="button" onClick={() => void connectVault()}>
-                {syncLabel === "need-connect" ? "보관함 연결" : "보관함 허용"}
+            {syncLabel === "need-connect" ? (
+              <button type="button" onClick={() => void connectVault({ change: true })}>
+                보관함 연결
               </button>
-            ) : (
+            ) : syncLabel === "need-permission" ? (
+              <>
+                <button type="button" onClick={() => void connectVault()}>
+                  보관함 허용
+                </button>
+                <button type="button" className="tp-sync-change" onClick={() => void connectVault({ change: true })}>
+                  바꾸기
+                </button>
+              </>
+            ) : syncLabel === "unsupported" ? (
               <span>{syncText(syncLabel, vaultName)}</span>
+            ) : (
+              <>
+                <span>{syncText(syncLabel, vaultName)}</span>
+                <button type="button" className="tp-sync-change" onClick={() => void connectVault({ change: true })}>
+                  바꾸기
+                </button>
+              </>
             )}
           </div>
         </div>
