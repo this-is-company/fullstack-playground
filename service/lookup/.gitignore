@@ -1,0 +1,4 @@
+api/build/
+api/.gradle/
+web/node_modules/
+web/dist/
