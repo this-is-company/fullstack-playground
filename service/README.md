@@ -7,6 +7,7 @@
 |------|------|
 | [shop/](shop/) | 미니 커머스 (SSO + catalog + order + shop/admin 웹) |
 | [cascade/](cascade/) | 느린 계층 코드 API + React 연쇄 셀렉트 (MyBatis, Zustand) |
+| [lookup/](lookup/) | 연쇄 조회조건 (Spring Boot + React Query) |
 
 새 서비스는 `service/<이름>/` 아래에 SSO·API·웹을 같은 패턴으로 추가하면 됩니다.
 

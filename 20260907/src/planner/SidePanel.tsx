@@ -12,6 +12,7 @@ import {
   weekdayLong,
   parseDate,
   RULES,
+  dayAdvice,
 } from "./logic";
 import type { DayPlan, Diary, EventKind, LeaveKind, PlanEvent, PlanSlice, SlicePlace, SleepInput, Transport, Vacation } from "./types";
 
@@ -392,6 +393,17 @@ export function SidePanel({
         </section>
       )}
 
+      {plan && dayAdvice(plan).length > 0 && (
+        <section className="tp-card" aria-label="오늘 권유">
+          <h3>오늘 권유</h3>
+          {dayAdvice(plan).map((line) => (
+            <p key={line} className="tp-note">
+              {line}
+            </p>
+          ))}
+        </section>
+      )}
+
       {plan && plan.warnings.length > 0 && (
         <section className="tp-warn" aria-label="시간 경고">
           {plan.warnings.map((warning) => (
@@ -405,7 +417,7 @@ export function SidePanel({
           <h3>계산된 시간</h3>
           {plan.blocks.some((block) => block.tone === "gap") && (
             <p className="tp-note">
-              다른 일정과 반차를 빼고 남은 여유는{" "}
+              다른 일정과 반차와 식사와 집안일을 빼고 남은 여유는{" "}
               {formatDuration(
                 plan.blocks.filter((block) => block.tone === "gap").reduce((sum, block) => sum + block.end - block.start, 0),
               )}
@@ -466,19 +478,32 @@ export function SidePanel({
             const canTravel = blocks.some((block) => block.eventId === event.id && block.tone === "travel");
             const canStay = blocks.some((block) => block.eventId === event.id && block.tone === "stay");
             const outside = straySlices(event, blocks);
+            const fromProject = event.projectId != null;
             return (
               <li key={event.id} className="tp-event-item">
                 <div className="tp-event-row">
-                  <button type="button" onClick={() => onEdit(event.id)}>
-                    <b>{event.title}</b>
-                    <small>
-                      {kindLabel(event.kind)}
-                      {event.atMin != null ? ` · ${event.kind === "home" ? "시작" : "도착"} ${formatClock(event.atMin)}` : " · 앞 일정에 이어서"}
-                    </small>
-                  </button>
-                  <button type="button" className="tp-danger" onClick={() => onDelete(event.id)} aria-label={`${event.title} 삭제`}>
-                    삭제
-                  </button>
+                  {fromProject ? (
+                    <div>
+                      <b>{event.title}</b>
+                      <small>
+                        프로젝트
+                        {event.atMin != null ? ` · 일과 시작 ${formatClock(event.atMin)}` : ""}
+                      </small>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => onEdit(event.id)}>
+                      <b>{event.title}</b>
+                      <small>
+                        {kindLabel(event.kind)}
+                        {event.atMin != null ? ` · ${event.kind === "home" ? "시작" : "도착"} ${formatClock(event.atMin)}` : " · 앞 일정에 이어서"}
+                      </small>
+                    </button>
+                  )}
+                  {!fromProject && (
+                    <button type="button" className="tp-danger" onClick={() => onDelete(event.id)} aria-label={`${event.title} 삭제`}>
+                      삭제
+                    </button>
+                  )}
                 </div>
                 {(event.slices ?? []).length > 0 && (
                   <ul className="tp-slice-list">
@@ -495,7 +520,7 @@ export function SidePanel({
                     ))}
                   </ul>
                 )}
-                {(canTravel || canStay) && sliceFor !== event.id && (
+                {!fromProject && (canTravel || canStay) && sliceFor !== event.id && (
                   <button type="button" className="tp-text-btn" onClick={() => openSlice(event)}>
                     이 안에 넣기
                   </button>
@@ -592,6 +617,10 @@ export function SidePanel({
               <label>
                 <input type="radio" name="transport" checked={draft.transport === "basic"} onChange={() => setDraft({ ...draft, transport: "basic" })} />
                 이동 1시간
+              </label>
+              <label>
+                <input type="radio" name="transport" checked={draft.transport === "near"} onChange={() => setDraft({ ...draft, transport: "near" })} />
+                이동 30분
               </label>
             </fieldset>
           )}
@@ -694,9 +723,11 @@ export function SidePanel({
           <li>기상은 05:00입니다. 준비가 그보다 이르면 그만큼 일찍 일어나야 한다고 표시합니다.</li>
           <li>수면 목표는 7시간입니다. 전날 늦게 자서 모자라지면 다음 취침을 부족한 만큼, 한 번에 최대 2시간 앞당깁니다. 5시간만 잔 날은 20:00이 권장이고, 저녁 6시보다 일찍은 잡지 않습니다.</li>
           <li>출근 준비는 1시간입니다. 운동하는 날은 준비 뒤에 1시간을 더합니다.</li>
-          <li>차는 1시간, 대중교통은 기다리는 시간까지 넣어 2시간입니다. 오는 길도 같습니다.</li>
+          <li>차는 1시간, 이동은 1시간 또는 30분, 대중교통은 기다리는 시간까지 넣어 2시간입니다. 오는 길도 같습니다.</li>
           <li>외출과 놀러가기는 준비 1시간, 가는 길, 머무는 시간, 오는 길, 정리 1시간입니다.</li>
           <li>집에서 하는 일상에는 이동을 붙이지 않습니다.</li>
+          <li>아침은 08:00, 점심은 12:00, 저녁은 18:00에 1시간입니다. 외출이나 출근이나 놀러가기와 겹치면 그 끼니는 넣지 않습니다. 아침 7:00–9:00이나 저녁 19:00–21:00이 통째로 막히지 않았을 때만 아침과 저녁을 따로 두며, 기본 시각이 겹치면 그 일정 앞에 붙입니다.</li>
+          <li>집에서 저녁을 먹으면 그 뒤에 집안일을 둡니다. 평일은 30분, 주말과 휴일과 종일 휴가는 1시간입니다. 저녁이 외출이나 출근이나 놀러가기와 겹치면 저녁과 집안일은 넣지 않습니다. 일요일 20:00에는 가족회의 1시간을 둡니다. 그 시각에 밖에 있으면 넣지 않습니다.</li>
           <li>종일 휴가는 그 날 전체를 쉽니다. 오전 반차와 오후 반차는 정한 시각만 쉬고, 그 시간과 출근이 겹치면 알려 줍니다.</li>
         </ul>
       </details>

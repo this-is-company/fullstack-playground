@@ -2,7 +2,7 @@ export type ViewMode = "day" | "week" | "month" | "year";
 
 export type EventKind = "home" | "commute" | "outing" | "trip";
 
-export type Transport = "car" | "transit" | "basic";
+export type Transport = "car" | "transit" | "basic" | "near";
 
 /** 바깥 일정의 이동 구간 또는 머무는 시간 안에 겹쳐 놓는 구간. */
 export type SlicePlace = "travel" | "stay";
@@ -27,6 +27,8 @@ export interface PlanEvent {
   exercise: boolean;
   note: string;
   slices?: PlanSlice[];
+  /** 프로젝트에서 채워 넣은 일정. 월 달력에는 그리지 않는다. */
+  projectId?: string;
 }
 
 /** full은 월차·연차처럼 하루 종일. 반차는 시각이 있다. */
@@ -65,7 +67,27 @@ export interface Holiday {
   off: boolean;
 }
 
-export type BlockTone = "prep" | "exercise" | "travel" | "stay" | "settle" | "gap" | "leave";
+/** 날씨 폴더 json 의 하루. 일정 계산에는 쓰지 않고 그날 칸에만 보여 준다. */
+export interface WeatherDay {
+  date: string;
+  sky: string;
+  rainMm: number;
+  /** 비가 시작되는 시각. HH:mm. 비 없는 날은 빈 문자열. */
+  rainFrom: string;
+  snowCm: number;
+  /** 눈이 시작되는 시각. HH:mm. 눈 없는 날은 빈 문자열. */
+  snowFrom: string;
+  wind: number;
+  min: number;
+  max: number;
+  uv: number;
+  humidity: number;
+  dust: string;
+  pm10: number | null;
+  pm25: number | null;
+}
+
+export type BlockTone = "prep" | "exercise" | "travel" | "stay" | "settle" | "gap" | "leave" | "meal" | "chore";
 
 export interface TimeBlock {
   id: string;

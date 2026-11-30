@@ -2,3 +2,4 @@ api/build/
 api/.gradle/
 web/node_modules/
 web/dist/
+web_workbook/node_modules/

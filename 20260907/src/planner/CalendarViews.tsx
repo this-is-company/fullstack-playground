@@ -11,13 +11,14 @@ import {
   toKey,
   leaveKindOf,
   slicesOnBlock,
+  assignLanes,
   vacationLabel,
   vacationsOn,
   visibleRange,
   weekdayIndex,
   weekdayShort,
 } from "./logic";
-import type { DayPlan, Diary, Holiday, PlanEvent, PlanSlice, TimeBlock, Vacation } from "./types";
+import type { DayPlan, Diary, Holiday, PlanEvent, PlanSlice, Vacation, WeatherDay } from "./types";
 
 interface CalendarProps {
   cursor: Date;
@@ -30,6 +31,7 @@ interface CalendarProps {
   onSelectDate: (date: string) => void;
   onOpenDay: (date: string) => void;
   onSelectEvent: (id: string) => void;
+  weather: WeatherDay[];
 }
 
 function useNow() {
@@ -47,24 +49,6 @@ function dateTone(date: Date, holidays: Holiday[], today: string): string {
   if (holidays.some((item) => item.off) || date.getDay() === 0) return "is-red";
   if (date.getDay() === 6) return "is-sat";
   return "";
-}
-
-function lanesFor(blocks: TimeBlock[]) {
-  const items = blocks.filter((block) => block.tone !== "gap" && block.end > block.start);
-  const ends: number[] = [];
-  const laneOf = new Map<string, number>();
-  const sorted = [...items].sort((a, b) => a.start - b.start || a.end - b.end);
-  for (const block of sorted) {
-    let lane = ends.findIndex((end) => end <= block.start + 0.1);
-    if (lane < 0) {
-      lane = ends.length;
-      ends.push(block.end);
-    } else {
-      ends[lane] = block.end;
-    }
-    laneOf.set(block.id, lane);
-  }
-  return { laneOf, count: Math.max(1, ends.length) };
 }
 
 function sliceRows(slices: PlanSlice[]) {
@@ -108,7 +92,7 @@ function TimelineColumn({
   const height = ((range.end - range.start) / 60) * hourPx;
   const hours: number[] = [];
   for (let minute = range.start; minute < range.end; minute += 60) hours.push(minute);
-  const { laneOf, count } = lanesFor(plan.blocks);
+  const { laneOf, count } = assignLanes(plan.blocks);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const showNow = toKey(now) === plan.date && nowMin >= range.start && nowMin <= range.end;
 
@@ -129,6 +113,18 @@ function TimelineColumn({
         />
       )}
       {plan.blocks
+        .filter((block) => block.tone === "leave")
+        .map((block) => {
+          const top = Math.max(block.start, range.start);
+          const bottom = Math.min(block.end, range.end);
+          if (bottom <= top) return null;
+          return (
+            <div key={block.id} className="tp-leave" style={{ top: mark(top), height: mark(bottom) - mark(top) }} title={block.label}>
+              <span>{block.label}</span>
+            </div>
+          );
+        })}
+      {plan.blocks
         .filter((block) => block.tone === "gap")
         .map((block) => (
           <div
@@ -142,7 +138,35 @@ function TimelineColumn({
           </div>
         ))}
       {plan.blocks
-        .filter((block) => block.tone !== "gap")
+        .filter((block) => block.tone === "meal" || block.tone === "chore")
+        .map((block) => {
+          const lane = laneOf.get(block.id) ?? 0;
+          const top = Math.max(block.start, range.start);
+          const bottom = Math.min(block.end, range.end);
+          if (bottom <= top) return null;
+          return (
+            <div
+              key={block.id}
+              className={`tp-block tone-${block.tone}`}
+              style={{
+                top: mark(top),
+                height: Math.max(mark(bottom) - mark(top) - 2, 20),
+                left: `calc(${(lane * 100) / count}% + 4px)`,
+                width: `calc(${100 / count}% - 10px)`,
+                right: "auto",
+              }}
+              title={block.detail}
+            >
+              <strong>{block.label}</strong>
+              <span>
+                {formatClock(block.start)}–{formatClock(block.end)}
+                {block.detail ? ` · ${block.detail}` : ""}
+              </span>
+            </div>
+          );
+        })}
+      {plan.blocks
+        .filter((block) => block.tone !== "gap" && block.tone !== "leave" && block.tone !== "meal" && block.tone !== "chore")
         .map((block) => {
           const lane = laneOf.get(block.id) ?? 0;
           const event = events.find((item) => item.id === block.eventId);
@@ -159,6 +183,7 @@ function TimelineColumn({
                 height: Math.max(mark(block.end) - mark(block.start) - 2, 20),
                 left: `calc(${(lane * 100) / count}% + 4px)`,
                 width: `calc(${100 / count}% - 10px)`,
+                right: "auto",
               }}
               onClick={() => block.eventId && onSelectEvent(block.eventId)}
             >
@@ -220,12 +245,51 @@ function HourGutter({ range, hourPx }: { range: { start: number; end: number }; 
   );
 }
 
+function amount(value: number): string {
+  return Number.isInteger(value) ? String(value) : String(Math.round(value * 10) / 10);
+}
+
+function startsAt(value: string): string {
+  if (!/^\d{2}:\d{2}$/.test(value)) return "";
+  return ` ${Number(value.slice(0, 2))}시부터`;
+}
+
+function WeatherCard({ day, open, onToggle }: { day: WeatherDay; open?: boolean; onToggle?: () => void }) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const shown = open ?? localOpen;
+  const rain = day.sky.includes("비") || day.sky.includes("소나기") || day.sky.includes("뇌우");
+  const snow = day.sky.includes("눈");
+  const dust =
+    day.dust && day.dust !== "보통"
+      ? `미세먼지 ${day.dust}${day.pm10 != null && day.pm25 != null ? ` ${day.pm10}/${day.pm25}` : ""}`
+      : "";
+  return (
+    <span className={`tp-weather${shown ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="tp-weather-sum"
+        aria-expanded={shown}
+        onClick={() => (onToggle ? onToggle() : setLocalOpen((value) => !value))}
+      >
+        {day.sky} {day.min}°/{day.max}°
+        {rain ? ` 비 ${amount(day.rainMm)}mm${startsAt(day.rainFrom)}` : ""}
+        {snow ? ` 눈 ${amount(day.snowCm)}cm${startsAt(day.snowFrom)}` : ""}
+      </button>
+      {shown && (
+        <span className="tp-weather-more">
+          <span>바람 {amount(day.wind)}m/s</span>
+          <span>자외선 {amount(day.uv)}</span>
+          {dust && <span>{dust}</span>}
+          <span>습도 {day.humidity}%</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 function AllDayChips({ plan }: { plan: DayPlan }) {
-  const weekend = weekdayIndex(plan.date);
   return (
     <div className="tp-chips">
-      {weekend === 0 && <em className="tp-pill is-weekend">일요일</em>}
-      {weekend === 6 && <em className="tp-pill is-weekend">토요일</em>}
       {plan.holidays.map((holiday) => (
         <em key={holiday.name} className={holiday.off ? "tp-pill is-off" : "tp-pill is-memorial"}>
           {holiday.name}
@@ -241,7 +305,7 @@ function AllDayChips({ plan }: { plan: DayPlan }) {
   );
 }
 
-export function DayView({ cursor, plans, events, selectedEventId, onSelectEvent }: CalendarProps) {
+export function DayView({ cursor, plans, events, selectedEventId, onSelectEvent, weather }: CalendarProps) {
   const key = toKey(cursor);
   const plan = plans.get(key);
   const now = useNow();
@@ -267,6 +331,7 @@ export function DayView({ cursor, plans, events, selectedEventId, onSelectEvent 
         <span>하루 종일</span>
         <AllDayChips plan={plan} />
       </div>
+      {weather.find((day) => day.date === key) && <WeatherCard day={weather.find((day) => day.date === key)!} />}
       <div className="tp-scroll" ref={scroller}>
         <div className="tp-sheet">
           <HourGutter range={range} hourPx={hourPx} />
@@ -287,7 +352,7 @@ export function DayView({ cursor, plans, events, selectedEventId, onSelectEvent 
   );
 }
 
-export function WeekView({ cursor, selected, plans, events, selectedEventId, onSelectDate, onOpenDay, onSelectEvent }: CalendarProps) {
+export function WeekView({ cursor, selected, plans, events, selectedEventId, onSelectDate, onOpenDay, onSelectEvent, weather }: CalendarProps) {
   const start = startOfWeek(cursor);
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const now = useNow();
@@ -304,6 +369,20 @@ export function WeekView({ cursor, selected, plans, events, selectedEventId, onS
   );
 
   const weekKey = toKey(start);
+  const [openWeather, setOpenWeather] = useState<ReadonlySet<string>>(() => new Set());
+  const weekDates = days.map((day) => toKey(day)).filter((key) => weather.some((item) => item.date === key));
+  const allWeatherOpen = weekDates.length > 0 && weekDates.every((key) => openWeather.has(key));
+  function toggleWeather(date: string) {
+    setOpenWeather((current) => {
+      const next = new Set(current);
+      if (next.has(date)) next.delete(date);
+      else next.add(date);
+      return next;
+    });
+  }
+  function toggleAllWeather() {
+    setOpenWeather(allWeatherOpen ? new Set() : new Set(weekDates));
+  }
   useEffect(() => {
     const node = scroller.current;
     if (!node) return;
@@ -314,21 +393,26 @@ export function WeekView({ cursor, selected, plans, events, selectedEventId, onS
   return (
     <div className="tp-week">
       <div className="tp-week-head">
-        <div className="tp-gutter-spacer" />
+        <div className="tp-gutter-spacer">
+          {weekDates.length > 0 && (
+            <button type="button" className="tp-weather-all" aria-expanded={allWeatherOpen} onClick={toggleAllWeather}>
+              {allWeatherOpen ? "날씨 접기" : "날씨 펼치기"}
+            </button>
+          )}
+        </div>
         {days.map((day) => {
           const key = toKey(day);
           const holidays = holidaysOn(key);
           return (
-            <button
-              key={key}
-              type="button"
-              className={`tp-dow ${dateTone(day, holidays, today)}${key === selected ? " is-selected" : ""}`}
-              onClick={() => onSelectDate(key)}
-              onDoubleClick={() => onOpenDay(key)}
-            >
-              <small>{weekdayShort(day)}</small>
-              <b>{day.getDate()}</b>
-            </button>
+            <div key={key} className={`tp-dow ${dateTone(day, holidays, today)}${key === selected ? " is-selected" : ""}`}>
+              <button type="button" className="tp-dow-hit" onClick={() => onSelectDate(key)} onDoubleClick={() => onOpenDay(key)}>
+                <small>{weekdayShort(day)}</small>
+                <b>{day.getDate()}</b>
+              </button>
+              {weather.find((item) => item.date === key) && (
+                <WeatherCard day={weather.find((item) => item.date === key)!} open={openWeather.has(key)} onToggle={() => toggleWeather(key)} />
+              )}
+            </div>
           );
         })}
       </div>
@@ -373,7 +457,7 @@ export function WeekView({ cursor, selected, plans, events, selectedEventId, onS
   );
 }
 
-export function MonthView({ cursor, selected, events, vacations, diary, onSelectDate, onOpenDay }: CalendarProps) {
+export function MonthView({ cursor, selected, events, vacations, onSelectDate, onOpenDay }: CalendarProps) {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
   const start = startOfWeek(first);
   const days = Array.from({ length: 42 }, (_, index) => addDays(start, index));
@@ -394,7 +478,7 @@ export function MonthView({ cursor, selected, events, vacations, diary, onSelect
           const holidays = holidaysOn(key);
           const dayLeaves = vacationsOn(key, vacations);
           const fullLeave = dayLeaves.find((leave) => leaveKindOf(leave) === "full");
-          const dayEvents = eventsOn(key, events);
+          const dayEvents = eventsOn(key, events).filter((event) => !event.projectId && event.title !== "하이닉스 프로젝트");
           const outside = day.getMonth() !== cursor.getMonth();
           return (
             <button
@@ -405,7 +489,6 @@ export function MonthView({ cursor, selected, events, vacations, diary, onSelect
               onDoubleClick={() => onOpenDay(key)}
             >
               <b>{day.getDate()}</b>
-              {diary[key]?.trim() && <em className="tp-pill is-diary">일기</em>}
               {dayLeaves.map((leave) => (
                 <em key={leave.id} className={leaveKindOf(leave) === "full" ? "tp-pill is-vac" : "tp-pill is-half"}>
                   {vacationLabel(leave)}
@@ -439,7 +522,7 @@ export function YearView({ cursor, selected, events, vacations, onSelectDate, on
   return (
     <div className="tp-year-wrap">
       {!hasLunarData(year) && (
-        <p className="tp-year-note">설날, 추석, 부처님오신날은 2025년과 2026년만 넣어 두었습니다. 이 해는 양력 공휴일과 주말만 표시합니다.</p>
+        <p className="tp-year-note">이 해의 공휴일 파일에는 설날, 추석, 부처님오신날이 없습니다. 양력 공휴일과 주말만 표시합니다.</p>
       )}
       <div className="tp-year">
         {months.map((month) => {
@@ -506,6 +589,8 @@ export function Legend() {
       <span><i className="swatch kind-outing" /> 외출</span>
       <span><i className="swatch kind-trip" /> 놀러가기</span>
       <span><i className="swatch kind-home" /> 일상</span>
+      <span><i className="swatch is-meal" /> 식사</span>
+      <span><i className="swatch is-chore" /> 집안일</span>
     </footer>
   );
 }

@@ -4,15 +4,21 @@ import { DayView, Legend, MonthView, WeekView, YearView } from "./CalendarViews"
 import { addDays, addDaysKey, formatHeading, parseDate, planRange, startOfDay, startOfWeek, toKey, weekdayLong } from "./logic";
 import { SidePanel } from "./SidePanel";
 import { loadStore, saveStore } from "./storage";
-import type { Diary, PlanEvent, PlanSlice, Store, Vacation, ViewMode } from "./types";
+import type { Diary, PlanEvent, PlanSlice, Store, Vacation, ViewMode, WeatherDay } from "./types";
 import {
   applyDiaryNotes,
   canConnectVault,
   loadVaultHandle,
+  loadVaultHolidays,
   mergeStores,
+  omitProjectSchedule,
   pickVaultFolder,
+  overlayProjectSchedule,
   readDiaryNotes,
+  readLatestProjectSchedule,
+  readPublicWeather,
   readVaultFile,
+  readVaultWeather,
   requestVaultPermission,
   saveVaultHandle,
   toStore,
@@ -59,6 +65,8 @@ type SyncLabel = "checking" | "need-connect" | "need-permission" | "saving" | "s
 
 export function PlannerPage() {
   const [store, setStore] = useState(loadStore);
+  const [scheduleEvents, setScheduleEvents] = useState<PlanEvent[]>([]);
+  const [weather, setWeather] = useState<WeatherDay[]>([]);
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const [selected, setSelected] = useState(() => toKey(new Date()));
@@ -78,9 +86,19 @@ export function PlannerPage() {
   const syncLabelRef = useRef<SyncLabel>("checking");
   syncLabelRef.current = syncLabel;
 
+  async function refreshWeather(dir: FileSystemDirectoryHandle | null) {
+    let next = await readPublicWeather();
+    if (dir) {
+      const fromVault = await readVaultWeather(dir);
+      if (fromVault.length) next = fromVault;
+    }
+    setWeather((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+  }
+
   useEffect(() => {
     let cancel = false;
     async function hydrate() {
+      void refreshWeather(null);
       if (!canConnectVault()) {
         if (!cancel) {
           setSyncLabel("unsupported");
@@ -104,12 +122,17 @@ export function PlannerPage() {
           setHydrated(true);
           return;
         }
+        await loadVaultHolidays(handle);
+        void refreshWeather(handle);
+        const schedule = await readLatestProjectSchedule(handle);
+        if (!cancel) setScheduleEvents(schedule);
         const file = await readVaultFile(handle);
         if (cancel) return;
         const local = loadStore();
         const notes = await readDiaryNotes(handle);
         if (cancel) return;
         const merged = mergeStores(local, file ? toStore(file) : null);
+        merged.events = omitProjectSchedule(merged.events, schedule);
         merged.diary = applyDiaryNotes(merged.diary, notes, null).diary;
         diaryBaseline.current = { ...merged.diary };
         revisionRef.current = file?.revision ?? 0;
@@ -165,12 +188,16 @@ export function PlannerPage() {
     return () => window.clearInterval(id);
   }, [hydrated]);
 
+  const scheduleRef = useRef<PlanEvent[]>([]);
+  scheduleRef.current = scheduleEvents;
+
   async function saveToVault(dir: FileSystemDirectoryHandle, current: Store) {
     savingRef.current = true;
     setSyncLabel("saving");
     revisionRef.current += 1;
     const file: SyncFile = {
       ...current,
+      events: omitProjectSchedule(current.events, scheduleRef.current),
       revision: revisionRef.current,
       savedAt: new Date().toISOString(),
     };
@@ -194,6 +221,15 @@ export function PlannerPage() {
     if (!dir || savingRef.current) return;
     const permission = await vaultPermission(dir);
     if (permission !== "granted") return;
+    await loadVaultHolidays(dir);
+    void refreshWeather(dir);
+    const schedule = await readLatestProjectSchedule(dir);
+    setScheduleEvents((current) =>
+      current.length === schedule.length &&
+      current.every((event, index) => event.id === schedule[index]?.id && event.atMin === schedule[index]?.atMin && event.date === schedule[index]?.date)
+        ? current
+        : schedule,
+    );
     const notes = await readDiaryNotes(dir);
     const file = await readVaultFile(dir);
     if (file && file.revision > revisionRef.current) {
@@ -234,9 +270,14 @@ export function PlannerPage() {
         setSyncLabel("need-permission");
         return;
       }
+      await loadVaultHolidays(dir);
+      void refreshWeather(dir);
+    const schedule = await readLatestProjectSchedule(dir);
+      setScheduleEvents(schedule);
       const existing = await readVaultFile(dir);
       const notes = await readDiaryNotes(dir);
       const merged = mergeStores(store, existing ? toStore(existing) : null);
+      merged.events = omitProjectSchedule(merged.events, schedule);
       merged.diary = applyDiaryNotes(merged.diary, notes, null).diary;
       diaryBaseline.current = { ...merged.diary };
       revisionRef.current = existing?.revision ?? revisionRef.current;
@@ -260,10 +301,11 @@ export function PlannerPage() {
   }, []);
 
   const bounds = useMemo(() => visibleBounds(view, cursor, selected), [view, cursor, selected]);
+  const events = useMemo(() => overlayProjectSchedule(store.events, scheduleEvents), [store.events, scheduleEvents]);
   const plans = useMemo(() => {
     const from = addDaysKey(bounds.start, -21);
-    return planRange(from, daySpan(from, bounds.end), store.events, store.vacations, store.sleep);
-  }, [bounds, store.events, store.vacations, store.sleep]);
+    return planRange(from, daySpan(from, bounds.end), events, store.vacations, store.sleep);
+  }, [bounds, events, store.vacations, store.sleep]);
 
   const editing = store.events.find((event) => event.id === editingId) ?? null;
 
@@ -309,8 +351,9 @@ export function PlannerPage() {
     cursor,
     selected,
     plans,
-    events: store.events,
+    events,
     vacations: store.vacations,
+    weather,
     diary: store.diary,
     selectedEventId: editingId,
     onSelectDate: (date: string) => {
@@ -319,10 +362,11 @@ export function PlannerPage() {
     },
     onOpenDay: openDay,
     onSelectEvent: (id: string) => {
-      const event = store.events.find((item) => item.id === id);
+      const event = events.find((item) => item.id === id);
       if (!event) return;
-      setEditingId(id);
       setSelected(event.date);
+      if (event.projectId) return;
+      setEditingId(id);
     },
   };
 
@@ -401,7 +445,7 @@ export function PlannerPage() {
         <SidePanel
           date={selected}
           plan={plans.get(selected)}
-          events={store.events}
+          events={events}
           vacations={store.vacations}
           sleep={store.sleep}
           diary={store.diary}

@@ -35,7 +35,7 @@ cd web && npm install && npm run dev
 
 화면: http://localhost:5177
 
-프론트를 따라 만드는 설명은 [docs/frontend-guide.md](docs/frontend-guide.md)에 있습니다. Form으로 감싸는 경우와, 값을 상태로 들고 있다가 조회 때 복사하는 경우입니다.
+프론트를 따라 만드는 설명은 [docs/frontend-guide.md](docs/frontend-guide.md)에 있습니다. 직접 따라 적는 빈 프로젝트는 [web_workbook](web_workbook)이고, 화면 포트는 5178입니다. 완성본은 [web](web)입니다.
 
 `기본`은 설정 없이 여섯 개만 보여 줍니다. `예시 배치`는 라벨을 바꾸고, 작업조를 숨기고, 추가 조건 네 개를 사이에 넣은 상태입니다. 그 화면에서 순서를 옮기거나 다시 넣을 수 있습니다.
 

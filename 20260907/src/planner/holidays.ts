@@ -108,16 +108,30 @@ function solarForYear(year: number): Holiday[] {
 }
 
 const cache = new Map<number, Holiday[]>();
+const fileYears = new Map<number, Holiday[]>();
+
+function sortHolidays(list: Holiday[]): Holiday[] {
+  return [...list].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "ko"));
+}
+
+/** 보관함의 연도별 공휴일 파일이 그 해의 표를 대신한다. */
+export function applyHolidayFiles(byYear: Map<number, Holiday[]>): void {
+  fileYears.clear();
+  for (const [year, list] of byYear) fileYears.set(year, sortHolidays(list));
+  cache.clear();
+}
 
 export function hasLunarData(year: number): boolean {
-  return year === 2025 || year === 2026;
+  return holidaysInYear(year).some((item) => /설날|추석|부처님오신날/.test(item.name));
 }
 
 export function holidaysInYear(year: number): Holiday[] {
+  const fromFile = fileYears.get(year);
+  if (fromFile) return fromFile;
   const hit = cache.get(year);
   if (hit) return hit;
   const list = year === 2025 ? Y2025 : year === 2026 ? Y2026 : solarForYear(year);
-  const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "ko"));
+  const sorted = sortHolidays(list);
   cache.set(year, sorted);
   return sorted;
 }
