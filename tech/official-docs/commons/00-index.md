@@ -1,6 +1,6 @@
 # Apache Commons 학습 노트
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 이 폴더는 Apache Commons만 다룬다. Maven 일반 설명은 [../maven/](../maven/)에, Apache 위키와 재단 사이트는 [../apache-wiki/](../apache-wiki/)에 있다.
 
@@ -63,7 +63,7 @@ Commons 전체의 단일 사용 매뉴얼은 없다. 문서는 컴포넌트 사�
 
 ## 확인 시점 Proper 릴리스
 
-버전은 2027-01-01 Commons 홈 표의 Release Version이다. 컴포넌트 사이트의 의존성 페이지가 개발 버전을 보여 주면 해당 노트에 적는다.
+버전은 2027-01-02 Commons 홈 표의 Release Version이다. 2027-01-01에 확인한 표와 구성 요소와 릴리스가 같았다. 컴포넌트 사이트의 의존성 페이지가 개발 버전을 보여 주면 해당 노트에 적는다. Secure XML은 홈 표가 1.7이고, 컴포넌트 Javadoc과 dependency-info는 1.1.1이다.
 
 | 컴포넌트 | 릴리스 | 노트 |
 | --- | --- | --- |
@@ -113,3 +113,13 @@ Commons 전체의 단일 사용 매뉴얼은 없다. 문서는 컴포넌트 사�
 ## 펼치지 않은 범위
 
 각 컴포넌트의 Javadoc 전체, 변경 기록, 보안 보고, 빌드 방법은 펼치지 않았다. Sandbox와 Dormant는 목록과 상태 설명까지 적고, 개별 실험 컴포넌트의 사용법은 이 폴더에서 다루지 않는다. Commons에서 다른 Apache 프로젝트로 옮겨 간 Cactus, HiveMind, HttpClient 3.x, Naming은 [components.html](https://commons.apache.org/components.html)에 이름만 있다.
+
+2027-01-02에 공식 문서를 다시 확인한 뒤, 링크만 있거나 핵심 사용이 빠져 있던 Proper 노트를 공식 예제로 보강했다. 다음 공식 페이지는 확인일에 열리지 않았거나, 사용 코드를 싣지 않았다.
+
+- Codec `userguide.html`은 404다. 사용법은 클래스 Javadoc을 따른다.
+- Imaging 컴포넌트 `apidocs/index.html`은 404다. 샘플 페이지는 클래스 이름만 나열한다. 호출은 그 페이지가 가리키는 공식 샘플 소스와, 사이트가 연결한 javadoc.io를 본다.
+- SCXML 0.9 문서 입구는 Javadoc, 릴리스 노트, 소스를 가리킨다. 현재 게시 가이드의 코드는 `org.apache.commons.scxml2`다.
+- BSF 매뉴얼과 FAQ는 `BSFManager` 사용 순서와 JSP 예만 있고, 완성된 Java 애플리케이션 예제는 없다.
+- Exec 튜토리얼에는 스트림 처리와 환경 변수 절이 없다.
+
+Numbers, Math, Geometry, RNG 사용자 가이드의 모든 하위 절과, Compress의 형식별 세부, Crypto의 `ByteBuffer` 예제 전체는 각 노트가 입구와 대표 예만 적고 나머지 절은 공식 페이지를 가리킨다.

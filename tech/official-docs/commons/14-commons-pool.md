@@ -1,6 +1,6 @@
 # Commons Pool
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -44,6 +44,8 @@
 예제 페이지는 `Reader` 내용을 String으로 모으는 `ReaderUtil`을 먼저 풀 없이 보여 준 뒤, `StringBuffer` 풀을 쓰는 형태로 바꾼다. 풀이 실제로 이득인지는 예제의 관심사가 아니라고 밝힌다.
 
 ```java
+import java.io.IOException;
+import java.io.Reader;
 import org.apache.commons.pool2.ObjectPool;
 
 public class ReaderUtil {
@@ -52,7 +54,66 @@ public class ReaderUtil {
     public ReaderUtil(ObjectPool<StringBuffer> pool) {
         this.pool = pool;
     }
+
+    public String readToString(Reader in) throws IOException {
+        StringBuffer buf = null;
+        try {
+            buf = pool.borrowObject();
+            for (int c = in.read(); c != -1; c = in.read()) {
+                buf.append((char) c);
+            }
+            return buf.toString();
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Unable to borrow buffer from pool" + e.toString());
+        } finally {
+            try {
+                in.close();
+            } catch (Exception e) {
+                // ignored
+            }
+            try {
+                if (null != buf) {
+                    pool.returnObject(buf);
+                }
+            } catch (Exception e) {
+                // ignored
+            }
+        }
+    }
 }
 ```
 
-빌린 버퍼는 사용이 끝나면 풀에 돌려준다. 풀 구현을 직접 만드는 방법과 팩토리 예는 [examples.html](https://commons.apache.org/proper/commons-pool/examples.html)에 이어진다. DBCP는 이 풀 API 위에 연결 풀을 올린다.
+`ObjectPool` 인터페이스만 쓰므로, `StringBuffer`를 돌려주는 다른 풀 구현으로 바꿔도 `ReaderUtil` 코드는 그대로 둘 수 있다고 예제가 적는다.
+
+## 팩토리
+
+제공되는 pool2 구현은 풀 객체를 `PooledObject`로 감싼다. 가장 단순한 팩토리는 `BasePooledObjectFactory`를 확장한다. 풀에 돌려줄 때 버퍼를 비우는 예:
+
+```java
+public class StringBufferFactory extends BasePooledObjectFactory<StringBuffer> {
+    @Override
+    public StringBuffer create() {
+        return new StringBuffer();
+    }
+
+    @Override
+    public PooledObject<StringBuffer> wrap(StringBuffer buffer) {
+        return new DefaultPooledObject<StringBuffer>(buffer);
+    }
+
+    @Override
+    public void passivateObject(PooledObject<StringBuffer> pooledObject) {
+        pooledObject.getObject().setLength(0);
+    }
+}
+```
+
+`GenericObjectPool`과 연결하는 예:
+
+```java
+ReaderUtil readerUtil = new ReaderUtil(new GenericObjectPool<StringBuffer>(new StringBufferFactory()));
+```
+
+DBCP는 이 풀 API 위에 연결 풀을 올린다.

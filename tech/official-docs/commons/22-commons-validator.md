@@ -1,6 +1,6 @@
 # Commons Validator
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -53,4 +53,58 @@ if (fooDate == null) {
 
 `isValid`는 값만 받는 형태, 패턴을 받는 형태, `Locale`을 받는 형태, 패턴과 `Locale`을 함께 받는 형태가 있다. 숫자와 다른 검증기도 같은 방식으로 각 절의 Javadoc 설명을 따른다.
 
-XML 규칙 프레임워크의 설정 파일 형식과 `Validator` 실행 방법은 `org.apache.commons.validator` 패키지 설명을 본다.
+## XML 규칙 프레임워크
+
+`org.apache.commons.validator` 패키지 설명은 검증 규칙을 XML에 두고 JavaBean을 검증한다고 한다. 사용 순서는 다음과 같다.
+
+1. `Validator`를 만든다. 같은 `ValidatorResources`이고 이전 검증이 끝났으면 인스턴스를 다시 쓸 수 있다. 한 인스턴스를 여러 스레드가 동시에 쓰지는 않는다.
+2. 검증할 JavaBean 같은 자원을 넣는다.
+3. `validate`를 호출한다.
+
+패키지 설명의 필수 값 예는 `RequiredNameTest`와 `validator-name-required.xml`을 가리킨다. XML에서 `required` 검증기를 정의하고, `nameForm`의 `firstName`과 `lastName`이 그 검증에 의존하게 한다.
+
+```xml
+<form-validation>
+ <global>
+ <validator name="required"
+ classname="org.apache.commons.validator.TestValidator"
+ method="validateRequired"
+ methodParams="java.lang.Object, org.apache.commons.validator.Field"/>
+ </global>
+ <formset>
+ <form    name="nameForm">
+ <field property="firstName" depends="required">
+ <arg0 key="nameForm.firstname.displayname"/>
+ </field>
+ <field property="lastName" depends="required">
+ <arg0 key="nameForm.lastname.displayname"/>
+ </field>
+ </form>
+ </formset>
+</form-validation>
+```
+
+```java
+InputStream in = this.getClass().getResourceAsStream("validator-name-required.xml");
+ValidatorResources resources = new ValidatorResources(in);
+Name name = new Name();
+Validator validator = new Validator(resources, "nameForm");
+validator.setParameter(Validator.BEAN_PARAM, name);
+Map results = validator.validate();
+if (results.get("firstName") == null) {
+    // 오류 없음
+} else {
+    int errors = ((Integer) results.get("firstName")).intValue();
+}
+```
+
+연결 가능한 검증 메서드의 예:
+
+```java
+public static boolean validateRequired(Object bean, Field field) {
+    String value = ValidatorUtil.getValueAsString(bean, field.getProperty());
+    return GenericValidator.isBlankOrNull(value);
+}
+```
+
+필드 속성의 중첩 경로는 Commons BeanUtils를 쓴다. 예약 매개변수 이름은 같은 패키지 설명의 Resources 표를 본다.

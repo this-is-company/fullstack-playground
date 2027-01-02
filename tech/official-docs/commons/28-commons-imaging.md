@@ -1,6 +1,6 @@
 # Commons Imaging
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -8,6 +8,8 @@
 - https://commons.apache.org/proper/commons-imaging/gettingstarted.html
 - https://commons.apache.org/proper/commons-imaging/sampleusage.html
 - https://commons.apache.org/proper/commons-imaging/dependency-info.html
+- https://javadoc.io/doc/org.apache.commons/commons-imaging/1.0.0-alpha6/org/apache/commons/imaging/Imaging.html
+- https://github.com/apache/commons-imaging/blob/master/src/test/java/org/apache/commons/imaging/examples/SampleUsage.java
 
 ## 무엇을 위한 라이브러리인가
 
@@ -40,14 +42,38 @@
 
 Imaging은 JDK `java.util.logging`을 쓴다. 더 자세한 출력은 FINE, 디버그 정보는 FINEST, 다시 던지지 않는 일부 예외는 SEVERE로 남긴다. 로거는 클래스 이름으로 만들어지므로 클래스나 패키지 이름으로 걸러 볼 수 있다.
 
-## 샘플
+컴포넌트 사이트의 “latest API docs” 주소 `apidocs/index.html`은 확인일에 404였다. 같은 사이트가 이전 릴리스 Javadoc으로 javadoc.io를 가리키고, 1.0.0-alpha6의 `Imaging` Javadoc은 그 주소에서 열렸다.
 
-샘플 페이지는 소스 배포의 `org.apache.commons.imaging.examples` 패키지를 가리킨다.
+## 샘플이 보여 주는 호출
 
-- `ImageWriteExample.java`: 이미지 쓰기
-- `ImageReadExample.java`: 이미지 읽기
-- `SampleUsage.java`: 여러 예
-- `MetadataExample.java`: GPS, 촬영 일시 같은 JPEG EXIF 메타데이터 읽기
-- `WriteExifMetadataExample.java`: JPEG EXIF 메타데이터 쓰기
+[샘플 페이지](https://commons.apache.org/proper/commons-imaging/sampleusage.html)는 소스 배포의 `org.apache.commons.imaging.examples` 패키지를 가리키고, 페이지 자체에는 호출 코드를 싣지 않는다. 사이트가 연결하는 GitHub의 공식 샘플 `SampleUsage.java`는 `Imaging` 클래스가 라이브러리의 단순한 입구라고 하고, File, 바이트 배열, InputStream을 같게 받는다고 적는다. 샘플은 동작하려면 변수를 먼저 채워야 한다고 주석으로 밝힌다.
 
-샘플 페이지 자체에는 짧은 호출 코드가 없고, 예제 클래스 이름을 안내한다. 실제 호출은 그 예제와 Javadoc을 본다.
+이미지 읽기:
+
+```java
+final BufferedImage image1 = Imaging.getBufferedImage(imageBytes);
+final BufferedImage image3 = Imaging.getBufferedImage(file);
+final BufferedImage image4 = Imaging.getBufferedImage(is);
+```
+
+이미지 쓰기:
+
+```java
+final ImageFormat format = ImageFormats.PNG;
+Imaging.writeImage(image, dst, format);
+Imaging.writeImage(image, os, format);
+```
+
+크기, 정보, 형식, 메타데이터:
+
+```java
+final Dimension d = Imaging.getImageSize(imageBytes);
+final ImageInfo imageInfo = Imaging.getImageInfo(imageBytes);
+final ImageFormat imageFormat = Imaging.guessFormat(imageBytes);
+final ImageMetadata metadata = Imaging.getMetadata(imageBytes);
+final ICC_Profile iccProfile = Imaging.getIccProfile(imageBytes);
+```
+
+샘플은 색 타입이 회색조인지, 높이가 1000을 넘는지도 `ImageInfo`로 확인한다. ICC 프로파일 바이트, 이미지 파일 덤프, 형식 준수 요약도 같은 샘플에 있다.
+
+같은 예제 패키지의 `ImageReadExample.java`는 TIFF를 `TiffImageParser`와 `TiffImagingParameters`로 읽는 예를 보여 준다. EXIF 읽기와 쓰기는 샘플 페이지가 `MetadataExample.java`와 `WriteExifMetadataExample.java`를 가리킨다.

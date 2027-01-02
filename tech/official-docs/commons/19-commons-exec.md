@@ -1,6 +1,6 @@
 # Commons Exec
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -60,4 +60,35 @@ executor.setWatchdog(watchdog);
 String line = "AcroRd32.exe /p /h \"" + file.getAbsolutePath() + "\"";
 ```
 
-스트림 처리, 비동기 실행, 환경 변수는 [tutorial.html](https://commons.apache.org/proper/commons-exec/tutorial.html)의 나머지 절을 본다.
+튜토리얼은 한 문자열을 따옴표 기준으로 나누는 일이 오류가 나기 쉽다고 하고, 명령줄을 인자 단위로 쌓으라고 권한다.
+
+```java
+Map map = new HashMap();
+map.put("file", new File("invoice.pdf"));
+CommandLine cmdLine = new CommandLine("AcroRd32.exe");
+cmdLine.addArgument("/p");
+cmdLine.addArgument("/h");
+cmdLine.addArgument("${file}");
+cmdLine.setSubstitutionMap(map);
+DefaultExecutor executor = DefaultExecutor.builder().get();
+executor.setExitValue(1);
+ExecuteWatchdog watchdog = ExecuteWatchdog.builder().setTimeout(Duration.ofSeconds(60)).get();
+executor.setWatchdog(watchdog);
+int exitValue = executor.execute(cmdLine);
+```
+
+`${file}`에 `java.io.File`을 넘기면 운영체제에 맞는 파일 이름으로 바뀐다.
+
+동기 실행은 인쇄가 끝나거나 watchdog이 프로세스를 죽일 때까지 작업 스레드를 막는다. 비동기 실행은 `ExecuteResultHandler`를 `execute`에 넘긴다.
+
+```java
+DefaultExecuteResultHandler resultHandler = new DefaultExecuteResultHandler();
+Executor executor = DefaultExecutor.builder().get();
+executor.setExitValue(1);
+executor.setWatchdog(watchdog);
+executor.execute(cmdLine, resultHandler);
+resultHandler.waitFor();
+int exitValue = resultHandler.getExitValue();
+```
+
+튜토리얼 페이지에는 스트림 처리와 환경 변수를 다루는 별도 절이 없다. 그 사용은 Javadoc을 본다. 실행 가능한 튜토리얼 코드는 `src/test/java/org/apache/commons/exec/TutorialTest.java`에 있다고 튜토리얼이 적는다.

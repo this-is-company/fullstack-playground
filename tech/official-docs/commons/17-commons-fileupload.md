@@ -1,11 +1,12 @@
 # Commons FileUpload
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
 - https://commons.apache.org/proper/commons-fileupload/
 - https://commons.apache.org/proper/commons-fileupload/using.html
+- https://commons.apache.org/proper/commons-fileupload/streaming.html
 - https://commons.apache.org/
 - https://commons.apache.org/proper/commons-fileupload/commons-fileupload2-core/index.html
 - https://commons.apache.org/proper/commons-fileupload/dependency-info.html
@@ -111,7 +112,59 @@ if (!item.isFormField()) {
     String fileName = item.getName();
     String contentType = item.getContentType();
     boolean isInMemory = item.isInMemory();
+    long sizeInBytes = item.getSize();
 }
 ```
 
-사용자 정의와 스트리밍은 [using.html](https://commons.apache.org/proper/commons-fileupload/using.html)이 가리키는 customizing 문서와 streaming 문서를 본다.
+업로드 파일은 작거나 다른 방법이 없을 때만 메모리로 읽고, 보통은 스트림으로 처리하거나 최종 위치에 쓴다.
+
+```java
+if (writeToFile) {
+    Path uploadedFile = Paths.get(...);
+    item.write(uploadedFile);
+} else {
+    InputStream uploadedStream = item.getInputStream();
+    uploadedStream.close();
+}
+```
+
+기본 구현에서 데이터가 이미 임시 파일에 있으면 `write()`는 먼저 이름 바꾸기를 시도하고, 실패하거나 데이터가 메모리에 있을 때만 복사한다. 메모리의 바이트가 필요하면 `item.get()`을 호출한다.
+
+### 진행률
+
+큰 업로드는 `ProgressListener`로 진행을 볼 수 있다. 가이드는 리스너가 네트워크 패킷마다 호출될 수 있으므로, 처음에는 아래처럼 자주 호출되는 예를 그대로 구현해 보고, 그다음 메가바이트가 바뀔 때만 출력하라고 한다.
+
+```java
+ProgressListener progressListener = new ProgressListener() {
+   public void update(long bytesRead, long contentLength, int items) {
+       System.out.println("We are currently reading item " + items);
+       if (contentLength == -1) {
+           System.out.println("So far, " + bytesRead + " bytes have been read.");
+       } else {
+           System.out.println("So far, " + bytesRead + " of " + contentLength
+                              + " bytes have been read.");
+       }
+   }
+};
+upload.setProgressListener(progressListener);
+```
+
+### Streaming API
+
+[streaming.html](https://commons.apache.org/proper/commons-fileupload/streaming.html)은 전통 API가 항목을 어딘가에 저장한 뒤에야 내용을 읽을 수 있다고 한다. 스트리밍 API는 그 편의를 줄이고 메모리와 시간을 아낀다. `FileItemFactory`는 쓰지 않는다.
+
+```java
+boolean isMultipart = JakartaServletFileUpload.isMultipartContent(request);
+JakartaServletFileUpload upload = new JakartaServletFileUpload();
+upload.getItemIterator(request).forEachRemaining(item -> {
+    String name = item.getFieldName();
+    InputStream stream = item.getInputStream();
+    if (item.isFormField()) {
+        // 폼 필드
+    } else {
+        // 파일 스트림 처리
+    }
+});
+```
+
+사용자 정의는 [using.html](https://commons.apache.org/proper/commons-fileupload/using.html)이 가리키는 customizing 문서를 본다.

@@ -1,12 +1,13 @@
 # Commons CSV
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
 - https://commons.apache.org/proper/commons-csv/
 - https://commons.apache.org/proper/commons-csv/apidocs/index.html
 - https://commons.apache.org/proper/commons-csv/apidocs/org/apache/commons/csv/package-summary.html
+- https://commons.apache.org/proper/commons-csv/apidocs/org/apache/commons/csv/CSVPrinter.html
 - https://commons.apache.org/proper/commons-csv/dependency-info.html
 
 ## 무엇을 위한 라이브러리인가
@@ -80,4 +81,17 @@ try (Reader reader = new InputStreamReader(BOMInputStream.builder()
 }
 ```
 
-쓰기와 나머지 형식 옵션은 같은 Javadoc Overview와 `CSVFormat`, `CSVPrinter`, `CSVRecord` 문서를 본다.
+## 쓰기
+
+`CSVPrinter` Javadoc의 쓰기 예:
+
+```java
+try (CSVPrinter printer = new CSVPrinter(new FileWriter("csv.txt"), CSVFormat.EXCEL)) {
+    printer.printRecord("id", "userName", "firstName", "lastName", "birthday");
+    printer.printRecord(1, "john73", "John", "Doe", LocalDate.of(1973, 9, 15));
+    printer.println();
+    printer.printRecord(2, "mary", "Mary", "Meyer", LocalDate.of(1985, 3, 29));
+}
+```
+
+이 코드는 `csv.txt`에 헤더와 두 레코드를 쓰고, `println()`이 빈 줄을 하나 넣는다. `printRecord`는 레코드 구분자를 붙이므로 그 뒤에 `println()`을 호출할 필요는 없다. 값은 필요할 때 따옴표로 감싸고, 따옴표와 줄바꿈은 이스케이프한다. 주석은 `printComment`로 넣으며, 형식에 주석이 꺼져 있으면 아무 것도 쓰지 않는다. 여러 레코드와 JDBC `ResultSet`은 `printRecords`를 본다. 나머지 형식 옵션은 `CSVFormat`과 `CSVRecord` 문서를 본다.

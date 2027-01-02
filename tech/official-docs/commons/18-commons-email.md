@@ -1,6 +1,6 @@
 # Commons Email
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -77,4 +77,39 @@ email.attach(attachment);
 email.send();
 ```
 
-가이드의 import는 `org.apache.commons.mail2.core`와, 고른 구현에 따라 `org.apache.commons.mail2.jakarta` 또는 `org.apache.commons.mail2.javax`다. HTML 메일과 나머지 예는 [userguide.html](https://commons.apache.org/proper/commons-email/userguide.html)에 이어진다.
+가이드의 import는 `org.apache.commons.mail2.core`와, 고른 구현에 따라 `org.apache.commons.mail2.jakarta` 또는 `org.apache.commons.mail2.javax`다.
+
+### HTML 메일
+
+HTML 메일은 `HtmlEmail`을 쓴다. HTML 본문, HTML을 지원하지 않는 수신자를 위한 대체 텍스트, 본문 안 이미지를 다룬다.
+
+```java
+import org.apache.commons.mail.HtmlEmail;
+
+HtmlEmail email = new HtmlEmail();
+email.setHostName("mail.myserver.com");
+email.addTo("jdoe@somewhere.org", "John Doe");
+email.setFrom("me@apache.org", "Me");
+email.setSubject("Test email with inline image");
+
+URL url = new URL("http://www.apache.org/images/asf_logo_wide.gif");
+String cid = email.embed(url, "Apache logo");
+
+email.setHtmlMsg("<html>The apache logo - <img src=\"cid:"+cid+"\"></html>");
+email.setTextMsg("Your email client does not support HTML messages");
+email.send();
+```
+
+`embed`가 돌려주는 문자열은 이미지 태그의 `cid`로 써야 하는 임의 식별자다. 본문 안 이미지를 쓸 때는 `setMsg` 대신 `setHtmlMsg`와 `setTextMsg`를 쓴다. 이 HTML 예의 import는 페이지가 `org.apache.commons.mail.HtmlEmail`로 적혀 있다. 같은 가이드의 다른 예는 `mail2` 패키지를 보여 준다. 실제 import는 고른 모듈의 패키지와 맞춘다.
+
+템플릿의 외부 이미지를 모두 본문 안 이미지로 바꾸려면 `ImageHtmlEmail`과 `DataSourceUrlResolver`를 쓴다. 이 예의 import는 `mail2` 패키지다.
+
+```java
+ImageHtmlEmail email = new ImageHtmlEmail();
+email.setDataSourceResolver(new DataSourceUrlResolver(url));
+email.setHtmlMsg(htmlEmailTemplate);
+email.setTextMsg("Your email client does not support HTML messages");
+email.send();
+```
+
+디버그, 인증, STARTTLS와 SSL, 반송 주소는 [userguide.html](https://commons.apache.org/proper/commons-email/userguide.html)의 나머지 절을 본다.
