@@ -1,6 +1,6 @@
 # Layout
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -194,6 +194,41 @@ API 페이지의 중첩 예는 다음과 같다.
 
 Header, Content, Footer의 개별 API 표는 공식 페이지에 Layout과 Sider만 있다. 이들은 `style`, `className` 같은 공통 props로 모양을 맞추는 예가 많다.
 
+## 나머지 공식 예
+
+공식 Layout 페이지의 나머지 예는 Header-Sider, Header Sider 2, Sider, Custom trigger, Collapsible overlay, Responsive, Fixed Header, Fixed Sider다.
+
+옆줄 레이아웃 예는 Header 아래에 Sider와 Content를 둔다. Custom trigger 예는 `trigger`에 직접 만든 버튼을 넣는다. Responsive 예는 `breakpoint="lg"`로 좁은 화면에서 접는다. Fixed Header와 Fixed Sider는 `position: sticky`나 `fixed`로 탐색을 붙인다.
+
+## Semantic DOM
+
+Layout의 Semantic DOM은 `root`, `body`다.
+
+## Design Token
+
+확인 시점 Component Token과 기본값은 다음과 같다.
+
+| 토큰 | 쓰임 | 기본값 |
+| --- | --- | --- |
+| `headerHeight` | 헤더 높이 | 64 |
+| `headerBg` | 헤더 배경 | `#001529` |
+| `headerPadding` | 헤더 여백 | `0 50px` |
+| `headerColor` | 헤더 글자색 | `rgba(0,0,0,0.88)` |
+| `siderBg` | 옆줄 배경 | `#001529` |
+| `triggerBg` | 접기 트리거 배경 | `#002140` |
+| `triggerColor` | 접기 트리거 색 | `#fff` |
+| `triggerHeight` | 접기 트리거 높이 | 48 |
+| `lightSiderBg` | 밝은 옆줄 배경 | `#ffffff` |
+| `lightTriggerBg` | 밝은 트리거 배경 | `#ffffff` |
+| `bodyBg` | 본문 배경 | `#f5f5f5` |
+| `footerBg` | 바닥 배경 | `#f5f5f5` |
+| `footerPadding` | 바닥 여백 | `24px 50px` |
+| `zeroTriggerWidth` / `Height` | 너비 0일 때 트리거 | 40 / 40 |
+
+Global Token 표는 공식 Layout 페이지에서 확인한다.
+
+Layout 페이지에는 FAQ 절이 없다.
+
 ## 이 노트가 펼치지 않은 범위
 
-Specification의 상호작용·시각 규칙 전체, Header-Sider, Header Sider 2, Custom trigger, Collapsible overlay, Responsive, Fixed Header, Fixed Sider 예의 전체 코드, Semantic DOM, Component Token과 Global Token 표는 공식 Layout 페이지에서 확인한다.
+Specification의 상호작용·시각 규칙 전체, 나머지 공식 예의 전체 소스, Design Token 표의 모든 행은 공식 Layout 페이지에서 확인한다.

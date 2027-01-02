@@ -1,6 +1,6 @@
 # 테마와 ConfigProvider
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -338,6 +338,69 @@ ConfigProvider API가 학습 초기에 쓰는 설정은 다음과 같다.
 
 컴포넌트별 공통 props는 `button`, `form`, `input`, `table`처럼 컴포넌트 이름의 키로 전역 설정할 수 있다. 자세한 키 목록은 ConfigProvider 페이지의 Component Config에 있다.
 
+## Zero Runtime, 정적 토큰, Theme Editor
+
+Customize Theme의 Advanced는 런타임에 스타일을 만들지 않는 `zeroRuntime`, less에 Map Token을 넣는 정적 소비, Theme Editor를 안내한다. `zeroRuntime`이 `true`이면 추가 CSS 파일을 가져와야 한다. React 생명주기 밖에서는 `theme.getDesignToken()`을 쓰고, less-loader의 `modifyVars`에 Map Token을 넣을 수 있다. 테마를 눈으로 고치려면 [Theme Editor](https://ant.design/theme-editor)를 쓴다.
+
+`cssVar`의 `prefix`는 CSS 변수 접두이고 기본은 ConfigProvider의 `prefixCls`와 같은 `ant`다. `key`는 현재 테마의 고유 키이며 React 18에서는 기본이 `useId`다.
+
+## Seed Token
+
+확인 시점 Customize Theme의 Seed Token 이름은 다음과 같다. 브랜드 색, 상태 색, 글꼴, 크기, 움직임, 쌓임 순서의 출발점이다.
+
+| 이름 | 쓰임 |
+| --- | --- |
+| `colorPrimary` | 브랜드 주색 |
+| `colorSuccess` | 성공 |
+| `colorWarning` | 경고 |
+| `colorError` | 오류 |
+| `colorInfo` | 정보 |
+| `colorTextBase` | 텍스트 색 파생의 바탕. 코드에서 직접 쓰지 말라고 문서가 적는다 |
+| `colorBgBase` | 배경 색 파생의 바탕. 코드에서 직접 쓰지 말라고 문서가 적는다 |
+| `colorLink` | 링크 색. Seed이면서 Alias로도 쓰인다 |
+| `fontFamily` | 기본 글꼴 |
+| `fontFamilyCode` | 코드 글꼴 |
+| `fontSize` | 기본 글자 크기 |
+| `lineWidth` | 기본 선 두께 |
+| `lineType` | 기본 선 스타일 |
+| `borderRadius` | 기본 모서리 |
+| `controlHeight` | 기본 컨트롤 높이 |
+| `sizeUnit` | 크기 단계의 단위 |
+| `sizeStep` | 크기 단계 |
+| `sizePopupArrow` | 팝업 화살표 크기 |
+| `zIndexBase` | 기본 z-index |
+| `zIndexPopupBase` | 팝업 z-index |
+| `opacityImage` | 이미지 불투명도 |
+| `wireframe` | 와이어프레임 스타일 |
+| `motion` | 움직임 사용 여부 |
+| `motionUnit` | 움직임 시간 단위 |
+| `motionBase` | 움직임 시간 바탕 |
+| `motionEaseOutCirc` 등 | 움직임 곡선 |
+| `blue`, `purple`, `cyan`, `green`, `magenta`, `pink`, `red`, `orange`, `yellow`, `volcano`, `geekblue`, `lime`, `gold` | 프리셋 색 |
+
+## Map Token과 Alias Token
+
+Map Token은 Seed에서 파생된다. 확인 시점 표에는 `colorPrimaryBg`, `colorPrimaryHover`, `colorText`, `colorBgContainer`, `colorBorder`, `fontSizeLG`, `controlHeightLG`, `borderRadiusLG`, `motionDurationMid`, `sizeMD`처럼 단계가 붙은 이름이 있다. 화면 너비 토큰 `screenXS`부터 `screenXXXL`까지도 Map 쪽에 있다.
+
+Alias Token은 Map을 별칭으로 쓰거나 조금 가공한 값이다. 확인 시점 표에는 `colorTextHeading`, `colorTextPlaceholder`, `colorIcon`, `colorSplit`, `margin`, `padding`, `boxShadow`, `controlOutline`, `linkDecoration` 등이 있다. Map은 Seed를 모두 포함하고, Alias는 Seed와 Map을 모두 포함한다.
+
+값을 하나씩 외우기보다, 대부분의 테마는 Seed를 바꾸고 필요할 때 Map이나 Alias를 덮어쓴다고 보면 된다. 숫자 기본값과 타입 열은 공식 Customize Theme 페이지의 토큰 표에서 확인한다.
+
+## ConfigProvider 공식 예와 FAQ
+
+공식 예는 Locale, Direction, Component size, Theme, Custom Wave, Static function이다. Locale 예는 `antd/locale`의 언어 패키지를 `locale`에 넘긴다. Direction 예는 `direction="rtl"`로 오른쪽에서 왼쪽으로 배치한다. Custom Wave는 클릭 물결 효과를 바꾼다. Static function 예는 `ConfigProvider.config()`로 정적 메서드의 설정을 바꾼다.
+
+Component Config는 `alert`, `button`, `form`, `input`, `table`처럼 컴포넌트 이름 키로 그 컴포넌트의 기본 props를 전역 설정한다. WaveConfig는 `disabled`, `showEffect`로 클릭 효과를 끈다.
+
+FAQ는 다음을 적는다.
+
+- 새 언어를 보태려면 Internationalization의 Adding new language를 본다.
+- 날짜 컴포넌트 언어가 안 바뀌면 dayjs locale도 맞춘다.
+- `getPopupContainer`를 전역으로 부모에 붙이면 Modal은 트리거가 없어 `triggerNode is undefined` 오류가 날 수 있다.
+- `message.info`, `notification.open`, `Modal.confirm` 안의 내용은 ConfigProvider의 `prefixCls`, `theme`를 읽지 못한다. hooks나 `App`을 쓴다.
+- Vite 프로덕션에서 로케일이 안 먹으면 CJS default export를 `enUS.default`처럼 다뤄야 할 수 있다. `antd/locale`에서 바로 가져오는 편이 낫다.
+- `prefixCls`는 `ConfigProvider.config`, `holderRender` 안의 ConfigProvider, `message.config` 순으로 뒤의 값이 앞의 값을 덮는다.
+
 ## 이 노트가 펼치지 않은 범위
 
-Customize Theme의 Zero Runtime 세부, less용 정적 토큰 주입, Theme Editor, Seed·Map·Alias 토큰 표 전체, `cssVar`의 `prefix`와 `key` 세부, ConfigProvider의 컴포넌트별 Component Config 전체와 WaveConfig, Locale·Direction 데모의 긴 예는 공식 페이지에서 확인한다.
+Seed·Map·Alias 표의 타입과 기본값 열 전체, ConfigProvider Component Config의 컴포넌트별 키 전체, Locale·Direction 데모의 긴 예 코드는 공식 페이지에서 확인한다.

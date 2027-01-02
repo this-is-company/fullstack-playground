@@ -1,6 +1,6 @@
 # Menu
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -165,6 +165,42 @@ const groupItem = {
 };
 ```
 
+## 나머지 공식 예
+
+공식 Menu 페이지의 나머지 예는 Collapsed inline menu, Menu tooltip, Open current submenu only, Vertical menu, Menu Themes, Sub-menu theme, Switch the menu type, Custom semantic dom styling, Custom Submenu Render다.
+
+접힌 inline 예는 `inlineCollapsed`를 켠다. 한 번에 현재 하위 메뉴만 열려면 `openKeys`를 제어한다. 테마 예는 `theme="dark"`다. 종류 전환 예는 화면 너비에 따라 `inline`과 `vertical`을 바꾼다.
+
+## Semantic DOM
+
+`root`, `item`, `itemContent`, `itemIcon`, `itemTitle`, `list`, `popup`, `subMenu.itemTitle`, `subMenu.list`, `subMenu.item`, `subMenu.itemIcon`, `subMenu.itemContent`.
+
+## Design Token
+
+확인 시점 Component Token의 대표 이름과 기본값은 다음과 같다.
+
+| 토큰 | 쓰임 | 기본값 |
+| --- | --- | --- |
+| `itemHeight` | 항목 높이 | 40 |
+| `itemSelectedBg` | 선택된 항목 배경 | `#e6f4ff` |
+| `itemSelectedColor` | 선택된 항목 글자 | `#1677ff` |
+| `itemHoverBg` | hover 배경 | `rgba(0,0,0,0.06)` |
+| `collapsedWidth` | 접힌 너비 | 80 |
+| `collapsedIconSize` | 접힌 아이콘 크기 | 16 |
+| `darkItemBg` | 어두운 항목 배경 | `#001529` |
+| `darkItemSelectedBg` | 어두운 선택 배경 | `#1677ff` |
+| `horizontalItemSelectedColor` | 가로 메뉴 선택 글자 | `#1677ff` |
+| `horizontalLineHeight` | 가로 메뉴 줄 높이 | `46px` |
+| `iconSize` | 아이콘 크기 | 14 |
+| `dropdownWidth` | 팝업 너비 | 160 |
+| `zIndexPopup` | 팝업 z-index | 1050 |
+
+나머지 토큰 행은 공식 Menu 페이지에서 확인한다.
+
+## FAQ
+
+Menu는 HOC를 지원하려고 구조를 두 번 렌더해 자식을 모은다. Flex 레이아웃에서 가로 Menu가 접히지 않으면, flex가 Menu 너비를 계산에 넣지 않게 해야 한다.
+
 ## 이 노트가 펼치지 않은 범위
 
-Collapsed inline menu, Menu tooltip, Open current submenu only, Vertical menu, Menu Themes, Sub-menu theme, Switch the menu type, Custom Submenu Render, Semantic DOM, Design Token 표, FAQ는 공식 Menu 페이지에서 확인한다.
+나머지 공식 예의 전체 소스, Design Token 표의 모든 행, Global Token 표는 공식 Menu 페이지에서 확인한다.
