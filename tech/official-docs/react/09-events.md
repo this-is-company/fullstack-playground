@@ -1,6 +1,6 @@
 # 이벤트에 응답하기
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -163,7 +163,13 @@ export default function Signup() {
 
 이벤트 핸들러는 부수 효과를 두기에 가장 좋은 곳이다. 렌더 함수와 달리 순수할 필요가 없다. 입력 값을 바꾸거나, 버튼에 맞춰 목록을 바꿀 수 있다. 정보를 바꾸려면 먼저 저장할 곳이 필요하다. React에서는 컴포넌트의 기억인 상태를 쓴다.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처: https://react.dev/learn/responding-to-events
+
+- **Fix an event handler**: 렌더 중에 `handleClick()`을 호출하면 핸들러가 전달되지 않는다. `onClick={handleClick}`처럼 함수를 넘기거나, `onClick={() => handleClick()}`처럼 다른 함수로 감싼다.
+- **Wire up the events**: 색 바꾸기 버튼에 핸들러를 붙인다. 클릭이 위로 전파되어 카운터가 오르면 `e.stopPropagation()`으로 막고, `onChangeColor`는 그대로 호출한다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Responding to Events의 챌린지 정답
-- 화살표 함수에 대한 페이지가 연결하는 JavaScript 참고 문서
+- 화살표 함수에 대한 페이지가 연결하는 JavaScript 참고 문서. React 문서가 아닌 JavaScript 참고다

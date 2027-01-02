@@ -1,6 +1,6 @@
 # 상태 관리: 입력, 공유, 리듀서, 컨텍스트
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -49,6 +49,16 @@ const fullName = firstName + ' ' + lastName;
 ```
 
 이 변화는 작아 보이지만, 많은 React 앱 버그가 이렇게 고쳐진다고 페이지가 적는다.
+
+[Choosing the State Structure](https://react.dev/learn/choosing-the-state-structure)는 상태를 잘 짜면 고치고 디버그하기 쉬운 컴포넌트가 된다고 적는다. 원칙은 다음과 같다.
+
+1. 관련 상태를 묶는다. 두 상태 변수를 항상 함께 갱신하면 하나로 합친다. 커서를 따라가는 점은 `x`, `y`를 `{ x, y }` 하나로 둔다.
+2. 모순되는 상태를 피한다. `isSending`과 `isSent`가 동시에 참이 될 수 있으면 실수가 생긴다. `status`처럼 한 값으로 둔다.
+3. 중복 상태를 피한다. props나 기존 상태로 렌더 중에 계산할 수 있으면 상태에 두지 않는다. `fullName`이 그 예다.
+4. 상태가 같은 데이터를 여러 곳에 두지 않는다. 목록 전체와 선택된 항목 객체를 같이 두면 동기화가 깨진다. 선택된 `id`만 둔다.
+5. 깊게 중첩된 상태를 피한다. 여행 계획처럼 계층이 깊으면 갱신이 어렵다. 가능하면 평평하게 둔다.
+
+목표는 실수 없이 상태를 갱신하기 쉽게 만드는 것이다. 데이터베이스 정규화와 비슷하다. 페이지는 상태를 가능한 한 단순하게, 그보다 더 단순하지는 않게 만들라고 적는다.
 
 ## 컴포넌트 사이에 상태 공유하기
 
@@ -166,6 +176,8 @@ const [state, dispatch] = useReducer(reducer, initialArg, init?)
 
 리듀서는 순수해야 하고, 상태와 액션을 받아 다음 상태를 반환한다. `init`이 있으면 초기 상태는 `init(initialArg)`이고, 없으면 `initialArg`다. `dispatch`는 다음 렌더의 상태만 바꾼다. 리듀서 안에서 `state.age = state.age + 1`처럼 상태를 바꾸면 안 되고, 새 객체를 반환한다.
 
+useReducer Troubleshooting이 적는 내용은 useState와 비슷하다. `dispatch` 직후 로그에는 이전 상태가 남는다. 다음 상태가 `Object.is`로 같으면 화면이 안 바뀐다. 리듀서가 상태를 바꾸지 않고 반환을 빼먹으면 상태 일부나 전체가 `undefined`가 된다. 렌더 중에 조건 없이 `dispatch`하면 “Too many re-renders”가 난다. Strict Mode에서는 리듀서와 초기화 함수가 두 번 실행될 수 있으므로 순수해야 한다. 매 렌더 `createInitialTodos()`처럼 비싼 초기 상태를 다시 만들지 않으려면 `useReducer(reducer, null, createInitialTodos)`처럼 초기화 함수를 넘긴다.
+
 ## 컨텍스트로 깊은 곳에 데이터 전달하기
 
 props는 부모에서 자식으로 정보를 넘기는 기본 방법이다. 중간 컴포넌트를 여러 개 지나야 하거나, 많은 컴포넌트가 같은 정보가 필요하면 불편해진다. 이것을 prop drilling이라고 한다. 컨텍스트는 부모가 아래 트리의 어떤 컴포넌트에도, 깊이와 상관없이, props를 거치지 않고 정보를 주게 한다.
@@ -201,9 +213,41 @@ export default function TaskApp() {
 }
 ```
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처:
+
+- https://react.dev/learn/reacting-to-input-with-state
+- https://react.dev/learn/choosing-the-state-structure
+- https://react.dev/learn/sharing-state-between-components
+- https://react.dev/learn/preserving-and-resetting-state
+- https://react.dev/learn/extracting-state-logic-into-a-reducer
+- https://react.dev/learn/passing-data-deeply-with-context
+
+- **Add and remove a CSS class**: 이미지가 활성인지 불리언 상태 하나로 기억하고, 그 상태로 두 요소의 `className`을 계산한다. 이미지 클릭이 배경 클릭으로 잡히지 않게 전파를 막는다. 두 JSX 조각이 같은 트리를 그리면 중첩이 맞아야 상태가 유지된다.
+- **Profile editor**: 입력 값용 `firstName`, `lastName`과 편집 여부 `isEditing`을 둔다. `fullName`은 계산한다. `isEditing`에 따라 입력을 조건부 렌더한다.
+- **Refactor the imperative solution without React**: 입력과 내용의 표시를 토글하고 라벨을 갱신하는 일을, 상태를 바꾸면 React가 DOM을 맞추는 선언적 코드로 옮긴다. React는 이전과 바뀌지 않은 속성은 건드리지 않는다.
+- **Fix a component that's not updating**: `color` prop의 첫 값으로 상태를 초기화하면 prop이 바뀌어도 상태가 따라가지 않는다. 상태를 없애고 `color` prop을 그대로 쓴다.
+- **Fix a broken packing list**: `total`, `packed`를 상태에 두지 말고 `items`에서 렌더 중에 계산한다. 핸들러는 `setItems`만 한다.
+- **Fix the disappearing selection**: 선택된 편지 객체 대신 `highlightedId`를 둔다. 배열을 갱신해 객체가 바뀌어도 `letter.id === highlightedId`로 강조가 유지된다.
+- **Implement multiple selection**: `selectedId` 대신 `selectedIds` 배열을 둔다. 항목이 많으면 `includes`가 느려지므로 `Set`을 상태에 두고 `has`로 확인한다. `Set`도 변경하지 않고 복사한 뒤 갱신한다.
+- **Synced inputs**: `text` 상태와 `handleChange`를 부모로 올리고, 두 `Input`에 props로 내린다.
+- **Filtering a list**: `query`를 `FilterableList`로 올리고, `filterItems(foods, query)` 결과를 `List`에 내린다.
+- **Fix disappearing input text**: `if`/`else`에서 `Form`의 위치가 달라 컴포넌트 타입이 바뀌며 상태가 재설정된다. 두 분기에서 `Form`이 같은 위치에 나오게 합친다. `else` 앞에 `null`을 두는 방법도 있지만 알아보기 어렵다.
+- **Swap two form fields**: 두 분기 모두에 `key`를 주어, 순서가 바뀌어도 React가 상태를 맞게 연결하게 한다.
+- **Reset a detail form**: `EditContact`에 `key={selectedId}`를 주어, 연락처가 바뀌면 폼이 재설정되게 한다.
+- **Clear an image while it's loading**: `<img>`에 `key`를 주면 `key`가 바뀔 때 DOM을 새로 만든다. 이미지마다 쓰면 깜빡이므로, 이미지와 글이 항상 맞게 할 때만 쓴다.
+- **Fix misplaced state in the list**: 인덱스를 `key`로 쓰면 상태가 자리 순서에 묶인다. 연락처 ID를 `key`로 쓴다. `key`는 순서가 아니라 이름 있는 위치를 정한다.
+- **Dispatch actions from event handlers**: 리듀서가 받는 액션 형태에 맞춰 핸들러에서 `dispatch`한다.
+- **Clear the input on sending a message**: 알림은 이벤트 핸들러에서 보여 주고, 입력은 `edited_message` 또는 새 `sent_message` 액션으로 비운다. 액션 타입은 상태를 어떻게 바꿀지보다 사용자가 한 일을 적는 편이 낫다. 리듀서 안에 `alert`를 두지 않는다. 리듀서는 다음 상태만 계산하는 순수 함수다. Strict Mode는 리듀서를 여러 번 호출하므로, 리듀서의 알림이 두 번 뜬다.
+- **Restore input values when switching between tabs**: 리듀서가 연락처마다 초안을 저장하게 바꾸고, `Messenger`는 현재 연락처의 메시지를 읽는다. 이벤트 핸들러는 바꾸지 않아도 된다.
+- **Implement `useReducer` from scratch**: `dispatch`는 현재 상태와 액션으로 리듀서를 호출하고, 결과를 다음 상태로 저장한다. 액션은 다음 렌더까지 큐에 쌓이므로, 업데이터 함수와 비슷하다.
+- **Replace prop drilling with context**: 중간 컴포넌트의 `imageSize`를 빼고, `ImageSizeContext`를 만들어 목록을 제공자로 감싼 뒤 `PlaceImage`에서 `useContext`로 읽는다.
+
+Scaling Up with Reducer and Context와 Managing State 장 소개 페이지에는 챌린지가 없다. Scaling Up의 태스크 앱은 `TasksProvider`가 리듀서 상태를 컨텍스트로 내리고, `AddTask`와 `TaskList`가 그 값을 읽는다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Reacting to Input with State, Choosing the State Structure, Preserving and Resetting State의 챌린지와 나머지 예
-- Extracting State Logic into a Reducer, Scaling Up with Reducer and Context의 전체 파일 구성
-- useReducer Troubleshooting의 나머지 항목
-- createContext의 `SomeContext.Consumer` 레거시 읽기 방식 세부
+- createContext의 `SomeContext.Consumer` 레거시 읽기 방식 세부. 함수 컴포넌트는 `useContext`를 쓴다. 레거시 읽기는 [30-legacy-apis.md](30-legacy-apis.md)와 겹친다
+- useReducer Usage의 나머지 샌드박스 전체. Troubleshooting 요지는 위에 적었다
+- Choosing the State Structure의 Immer로 깊게 중첩된 상태를 갱신하는 샌드박스 전체

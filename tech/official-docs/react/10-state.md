@@ -1,11 +1,12 @@
 # 상태: 컴포넌트의 기억
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
 - https://react.dev/learn/state-a-components-memory
 - https://react.dev/learn/adding-interactivity
+- https://react.dev/learn/choosing-the-state-structure
 - https://react.dev/reference/react/useState
 
 [State: A Component's Memory](https://react.dev/learn/state-a-components-memory)는 상호작용 결과로 화면이 바뀌어야 할 때 컴포넌트가 정보를 기억해야 한다고 설명한다. React에서 이 컴포넌트별 기억을 상태라고 한다.
@@ -122,10 +123,42 @@ setAge(a => a + 1);
 - React는 상태 갱신을 묶는다. 이벤트 핸들러가 모두 실행되고 `set` 함수를 호출한 뒤에 화면을 갱신한다. DOM에 바로 접근해야 하는 드문 경우에는 `flushSync`를 쓸 수 있다.
 - 초기화 함수나 업데이터 함수에 함수를 상태로 저장하려면, 함수가 호출되지 않도록 업데이터 형태로 넘겨야 한다. 레퍼런스 Troubleshooting이 이 경우를 다룬다.
 
-상태를 바꿨는데 로그에 이전 값이 나오는 이유는, 상태가 그 렌더의 스냅샷이기 때문이다. 화면이 안 바뀌는 흔한 이유는 객체나 배열을 직접 바꾼 뒤 같은 참조를 다시 설정한 경우다. “Too many re-renders”는 렌더 중에 조건 없이 상태를 설정할 때 난다. 이벤트 핸들러를 `onClick={handleClick()}`처럼 호출한 경우가 대표적이다.
+상태를 바꿨는데 로그에 이전 값이 나오는 이유는, 상태가 그 렌더의 스냅샷이기 때문이다. 다음 값이 필요하면 `set`에 넘기기 전에 변수에 저장한다. 화면이 안 바뀌는 흔한 이유는 객체나 배열을 직접 바꾼 뒤 같은 참조를 다시 설정한 경우다. “Too many re-renders”는 렌더 중에 조건 없이 상태를 설정할 때 난다. 이벤트 핸들러를 `onClick={handleClick()}`처럼 호출한 경우가 대표적이다. Strict Mode에서는 초기화 함수와 업데이터 함수가 두 번 실행될 수 있다.
+
+## 이전 렌더 정보를 상태에 두기
+
+[useState](https://react.dev/reference/react/useState) Usage는, props나 상태로 계산할 수 있으면 중복 상태를 없애고, 트리 전체를 재설정하려면 `key`를 바꾸고, 가능하면 이벤트에서 상태를 갱신하라고 한다. 그 방법이 모두 맞지 않는 드문 경우에만, 렌더 중에 조건부로 `set`을 호출해 이전 렌더 정보를 상태에 둘 수 있다.
+
+```jsx
+export default function CountLabel({ count }) {
+  const [prevCount, setPrevCount] = useState(count);
+  const [trend, setTrend] = useState(null);
+  if (prevCount !== count) {
+    setPrevCount(count);
+    setTrend(count > prevCount ? 'increasing' : 'decreasing');
+  }
+  return (
+    <>
+      <h1>{count}</h1>
+      {trend && <p>The count is {trend}</p>}
+    </>
+  );
+}
+```
+
+렌더 중 `set`은 `prevCount !== count`처럼 조건 안에 있어야 하고, 그 안에서 `setPrevCount(count)`처럼 상태를 맞춰야 한다. 그렇지 않으면 무한 렌더가 난다. 지금 렌더 중인 컴포넌트 자신의 상태만 갱신할 수 있다. 객체와 배열은 변경하지 않고 바꾼다. 이 패턴은 이해하기 어렵고 보통 피하는 편이 낫지만, Effect에서 상태를 갱신하는 것보다는 낫다고 레퍼런스가 적는다. React는 `return` 직후, 자식을 렌더하기 전에 그 컴포넌트를 다시 렌더한다.
+
+Choosing the State Structure의 원칙과 챌린지는 [12-managing-state.md](12-managing-state.md)에 있다.
+
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처: https://react.dev/learn/state-a-components-memory
+
+- **Complete the gallery**: 다음·이전 칸이 없을 때 핸들러 안에서 보호 조건을 두고, 필요하면 버튼을 비활성화한다. 핸들러는 그 렌더의 변수를 닫으므로, JSX와 핸들러가 같은 `hasPrev`/`hasNext`를 쓸 수 있다.
+- **Fix stuck form inputs**: `firstName`, `lastName`을 `useState`로 바꾸고, 대입을 `setFirstName`/`setLastName`으로 바꾼다. `handleReset`도 같이 고친다.
+- **Fix a crash**: Hook은 컴포넌트 맨 위에서만 호출한다. 조건 안에 둔 `useState`를 바깥으로 옮긴다. 조건 없는 호출과 항상 같은 순서가 필요하다. 모든 Hook 호출은 첫 `return`보다 앞에 둔다.
+- **Remove unnecessary state**: 리렌더 사이에 기억할 필요가 없는 값은 일반 변수로 둔다. 한 이벤트 핸들러 안에서는 일반 변수로 충분하다.
 
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- State: A Component's Memory의 챌린지 정답
-- useState Troubleshooting의 나머지 항목과, 이전 렌더 정보를 저장하는 패턴 본문
-- https://react.dev/learn/choosing-the-state-structure 본문 전체
+- useState Usage의 나머지 샌드박스 전체. 서명과 Troubleshooting 요지는 위에 적었다

@@ -1,6 +1,6 @@
 # React 내장 Hook 사용법
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -140,12 +140,14 @@ const deferredValue = useDeferredValue(value)
 
 [useId](https://react.dev/reference/react/useId)는 인수가 없고, 그 컴포넌트의 그 `useId` 호출에 묶인 유일한 ID 문자열을 반환한다. 같은 컴포넌트가 페이지에 여러 번 나와도 ID가 겹치지 않게 `aria-describedby` 같은 속성에 쓴다. 목록의 `key`나 `use()`의 캐시 키로는 쓰지 않는다. 키와 캐시 키는 데이터에서 만든다. 서버 렌더에서는 서버와 클라이언트의 컴포넌트 트리가 같아야 ID가 맞는다. 관련 요소 여러 개에는 `useId` 하나를 접두어로 쓰고 `id + '-firstName'`처럼 붙일 수 있다.
 
+나머지 내장 Hook의 사용법은 [21-remaining-hooks.md](21-remaining-hooks.md)에 있다.
+
+- `useOptimistic`, `useImperativeHandle`, `useInsertionEffect`, `useDebugValue`, `useSyncExternalStore`
+- react-dom Hook `useFormStatus`
+
+useState Troubleshooting과 이전 렌더 정보 저장 패턴은 [10-state.md](10-state.md)에, useReducer Troubleshooting은 [12-managing-state.md](12-managing-state.md)에 있다. useEffect Troubleshooting은 [14-effects.md](14-effects.md)와 연결된다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- https://react.dev/reference/react/useOptimistic
-- https://react.dev/reference/react/useImperativeHandle
-- https://react.dev/reference/react/useInsertionEffect
-- https://react.dev/reference/react/useDebugValue
-- https://react.dev/reference/react/useSyncExternalStore
-- useState, useReducer, useEffect, useMemo, useCallback, useTransition, useDeferredValue, useActionState의 Troubleshooting 전체
-- react-dom Hook `useFormStatus`: https://react.dev/reference/react-dom/hooks/useFormStatus
+- useMemo, useCallback, useTransition, useDeferredValue, useActionState의 Troubleshooting 샌드박스 전체. 각 Hook의 서명과 사용 요지는 위에 적었다
+- useId Usage의 나머지 샌드박스

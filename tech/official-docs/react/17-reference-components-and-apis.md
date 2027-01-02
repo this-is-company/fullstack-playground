@@ -1,6 +1,6 @@
 # React 레퍼런스: 컴포넌트, API, 규칙
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -115,15 +115,20 @@ Thinking in React는 `value`만 주고 `onChange`가 없으면 읽기 전용 필
 
 Hook 규칙의 사용법은 [15-custom-hooks.md](15-custom-hooks.md)에 있다.
 
+이 노트가 본문을 펼치지 않았던 레퍼런스 페이지는 다음 노트에 있다.
+
+- 나머지 Hook: [21-remaining-hooks.md](21-remaining-hooks.md)
+- `<Profiler>`, `<Suspense>`, `<Activity>`, `<ViewTransition>`: [22-remaining-components.md](22-remaining-components.md)
+- 나머지 React API: [23-remaining-apis.md](23-remaining-apis.md)
+- React DOM 컴포넌트: [24-react-dom-components.md](24-react-dom-components.md)
+- React DOM API, Client, Server, Static: [25-react-dom-apis.md](25-react-dom-apis.md)
+- Compiler Configuration, Directives, Compiling Libraries: [26-compiler-reference.md](26-compiler-reference.md)
+- DevTools, eslint-plugin-react-hooks: [27-devtools-and-eslint.md](27-devtools-and-eslint.md)
+- Rules of React: [28-rules-of-react.md](28-rules-of-react.md)
+- Server Components, Server Functions, `'use client'`, `'use server'`: [29-server-components-and-directives.md](29-server-components-and-directives.md)
+- Legacy APIs: [30-legacy-apis.md](30-legacy-apis.md)
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- `<Profiler>`, `<Suspense>`, `<Activity>`, `<ViewTransition>` 본문
-- APIs: `act`, `addTransitionType`, `cache`, `cacheSignal`, `captureOwnerStack`, `lazy`, `memo`, `startTransition`, `use`, 실험 taint API
-- React DOM Hooks, Components의 나머지 페이지, APIs, Client의 `hydrateRoot`, Server APIs, Static APIs
-- React Compiler Configuration, Directives, Compiling Libraries
-- React DevTools 문서
-- eslint-plugin-react-hooks의 린트별 문서
-- Rules of React의 Components and Hooks must be pure, React calls Components and Hooks 본문
-- React Server Components, Server Functions, `'use client'`, `'use server'`
-- Legacy APIs: `Children`, `cloneElement`, `Component`, `createElement`, `createRef`, `forwardRef`, `isValidElement`, `PureComponent`
-- Directives 개요의 `'use client'` / `'use server'`를 제외한 나머지 지시어 문서
+- Fragment, StrictMode, createContext, `<input>`의 Usage와 Troubleshooting 샌드박스 전체. 사용 요지는 위에 적었다
+- createContext의 `SomeContext.Consumer` 레거시 읽기 세부

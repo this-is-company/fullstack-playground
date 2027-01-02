@@ -1,6 +1,6 @@
 # 조건부 렌더링과 목록
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -167,8 +167,21 @@ const listItems = chemists.map(person =>
 
 컴포넌트는 `key`를 prop으로 받지 않는다. 키는 React만의 힌트다. 컴포넌트에 ID가 필요하면 별도 prop으로 넘긴다. `<Profile key={id} userId={id} />`.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처:
+
+- https://react.dev/learn/conditional-rendering
+- https://react.dev/learn/rendering-lists
+
+- **Show an icon for incomplete items with `? :`**: `isPacked`에 따라 체크 표시나 다른 아이콘을 삼항 연산자로 고른다.
+- **Show the item importance with `&&`**: `importance > 0 && ...`로 쓴다. `importance &&`는 `0`일 때 `0`을 그린다. 이름과 라벨 사이 공백은 Fragment나 문자열로 넣는다.
+- **Refactor a series of `? :` to `if` and variables**: 음료마다 정보를 변수에 모은 뒤 JSX에 넣는다. 조건을 없애고 객체에 정보를 옮겨도 된다.
+- **Splitting a list in two**: `filter()`를 두 번 써서 두 배열을 만들고 각각 `map`한다. 반복되는 목록은 컴포넌트로 뺄 수 있다. `people`이 바뀌지 않으면 컴포넌트 밖에서 배열을 만들어도 된다.
+- **Nested lists in one component**: 바깥 목록의 `key`는 레시피 `id`를 쓴다. 재료에 ID가 없고 한 레시피 안에서 이름이 겹치지 않으면 이름을 `key`로 쓸 수 있다. 순서를 바꿀 수 있으면 인덱스는 안전하지 않다.
+- **Extracting a list item component**: `map` 안의 JSX를 `Recipe`로 옮기고 props로 넘긴다. `{...recipe}`로 펼칠 수 있다. `key`는 `Recipe` 안이 아니라 배열 안의 `<Recipe>`에 남긴다.
+- **List with a separator**: 수동 루프로 `<hr />`와 글을 결과 배열에 넣는다. 인덱스가 겹치면 `key={i + '-text'}`처럼 접미사를 준다. 키가 필요하면 `<>...</>` 대신 `<Fragment key={...}>`를 쓴다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Conditional Rendering의 챌린지 정답
-- Rendering Lists의 챌린지 정답
-- Rendering Lists 예제의 `data.js`, `utils.js` 전체
+- Rendering Lists 예제의 `data.js`, `utils.js` 전체. 예제 데이터와 보조 함수다

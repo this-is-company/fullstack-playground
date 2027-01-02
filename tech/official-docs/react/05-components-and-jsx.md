@@ -1,6 +1,6 @@
 # 컴포넌트와 JSX
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -155,8 +155,26 @@ export default function Avatar() {
 
 객체를 넘기려면 중괄호를 한 번 더 쓴다. `person={{ name: "Hedy Lamarr", inventions: 5 }}`다. 인라인 CSS도 객체이므로 `style={{ backgroundColor: 'black', color: 'pink' }}`처럼 쓴다. 인라인 `style` 속성도 camelCase다. React는 인라인 스타일을 요구하지 않으며, 대부분의 경우 CSS 클래스로 충분하다.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처:
+
+- https://react.dev/learn/your-first-component
+- https://react.dev/learn/importing-and-exporting-components
+- https://react.dev/learn/writing-markup-with-jsx
+- https://react.dev/learn/javascript-in-jsx-with-curly-braces
+
+- **Export the component**: 루트 컴포넌트에 `export default`를 붙인다. `export`만으로는 이 예의 기본 내보내기가 되지 않는다.
+- **Fix the return statement**: `return`과 JSX를 한 줄에 두거나, `return (` 바로 뒤에서 괄호를 연다. 닫는 괄호 뒤에 세미콜론을 둔다.
+- **Spot the mistake**: 컴포넌트 이름은 대문자로 시작한다. `profile`을 `Profile`로 바꾸고 사용하는 곳도 맞춘다.
+- **Your own component**: 유효한 이름의 컴포넌트를 만들고 마크업을 반환한 뒤 내보낸다. 공식 예는 `Congratulations`가 `<h1>Good job!</h1>`를 반환한다.
+- **Split the components further**: `Profile`, `Gallery` 등을 파일로 나누고, 이름 있는 내보내기나 기본 내보내기로 가져온다.
+- **Convert some HTML to JSX**: 루트 요소 하나로 감싸고, `class`를 `className`으로, `<br>`를 `<br />`로 바꾸고, 태그를 올바르게 닫고 중첩한다.
+- **Fix the mistake**: `{person}`은 객체 전체를 그리려 해서 오류가 난다. `{person.name}`처럼 문자열 필드를 읽는다.
+- **Extract information into an object**: 이미지 URL을 `person.imageUrl`에 두고 중괄호로 읽는다.
+- **Write an expression inside JSX curly braces**: `src={baseUrl + person.imageId + person.imageSize + '.jpg'}`처럼 식을 넣거나, `getImageUrl` 함수로 뺀다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Your First Component의 챌린지 정답
-- Writing Markup with JSX, JavaScript in JSX의 챌린지 정답
-- DOM component props 전체 목록: https://react.dev/reference/react-dom/components/common
+- DOM 공통 props의 전체 목록: [24-react-dom-components.md](24-react-dom-components.md)에 사용법을 정리했다. Common 페이지의 이벤트 전체 목록은 그 노트에서도 펼치지 않았다
+- HTML to JSX 온라인 변환기 사용법
