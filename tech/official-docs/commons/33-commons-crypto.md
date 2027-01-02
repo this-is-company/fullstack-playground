@@ -1,12 +1,15 @@
 # Commons Crypto
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
 - https://commons.apache.org/proper/commons-crypto/
 - https://commons.apache.org/proper/commons-crypto/userguide.html
 - https://commons.apache.org/proper/commons-crypto/dependency-info.html
+- https://commons.apache.org/proper/commons-crypto/xref-test/org/apache/commons/crypto/examples/RandomExample.html
+- https://commons.apache.org/proper/commons-crypto/xref-test/org/apache/commons/crypto/examples/CipherByteArrayExample.html
+- https://commons.apache.org/proper/commons-crypto/xref-test/org/apache/commons/crypto/examples/StreamExample.html
 
 ## 무엇을 위한 라이브러리인가
 
@@ -46,8 +49,65 @@
 
 `CryptoRandom`은 암호학적으로 강한 난수를 제공한다. 기본 구현은 Intel DRNG로 생성을 가속한다고 한다.
 
-Cipher는 JCE Cipher와 OpenSSL Cipher 두 구현이 있다. JCE 구현은 JCE 제공자를, OpenSSL 구현은 Intel AES-NI를 쓴다. 바이트 배열과 `ByteBuffer` 예제는 각각 `CipherByteArrayExample.java`, `CipherByteBufferExample.java`로 안내된다.
+Cipher는 JCE Cipher와 OpenSSL Cipher 두 구현이 있다. JCE 구현은 JCE 제공자를, OpenSSL 구현은 Intel AES-NI를 쓴다.
 
-스트림에는 입력용 `CryptoInputStream`, `CTRCryptoInputStream`, `PositionedCryptoInputStream`과 출력용 `CryptoOutputStream`, `CTRCryptoOutputStream`이 있다. 스트림 예제는 `StreamExample.java`다.
+스트림에는 입력용 `CryptoInputStream`, `CTRCryptoInputStream`, `PositionedCryptoInputStream`과 출력용 `CryptoOutputStream`, `CTRCryptoOutputStream`이 있다.
 
-가이드는 알고리즘 절차를 본문에 길게 풀지 않고, 저장소의 예제 소스 위치를 가리킨다. 호출 순서는 그 예제와 Javadoc을 본다.
+가이드 본문은 호출 순서를 짧게 두지 않고, 저장소 예제 소스를 가리킨다. 아래는 사이트가 공개한 공식 예제 소스의 호출이다. 키와 IV로 쓰인 `"1234567890123456"`은 예제용 표본 값이다. 운영 코드의 키로 쓰지 않는다.
+
+## 난수
+
+[RandomExample](https://commons.apache.org/proper/commons-crypto/xref-test/org/apache/commons/crypto/examples/RandomExample.html)는 OpenSSL 제공자로 `CryptoRandom`을 만들고 바이트를 채운다.
+
+```java
+Properties properties = new Properties();
+properties.put(CryptoRandomFactory.CLASSES_KEY,
+    CryptoRandomFactory.RandomProvider.OPENSSL.getClassName());
+
+try (CryptoRandom random = CryptoRandomFactory.getCryptoRandom(properties)) {
+    random.nextBytes(key);
+    random.nextBytes(iv);
+}
+```
+
+요청한 클래스와 실제 구현 클래스가 다를 수 있다고 예제가 출력한다.
+
+## 바이트 배열 암호
+
+[CipherByteArrayExample](https://commons.apache.org/proper/commons-crypto/xref-test/org/apache/commons/crypto/examples/CipherByteArrayExample.html)는 먼저 OpenSSL로 암호화하고, 같은 설정으로 JCE 구현을 써서 복호화한다. 변환은 `AES.CBC_PKCS5_PADDING`이다.
+
+```java
+properties.setProperty(CryptoCipherFactory.CLASSES_KEY, CipherProvider.OPENSSL.getClassName());
+try (CryptoCipher encipher = Utils.getCipherInstance(transform, properties)) {
+    encipher.init(Cipher.ENCRYPT_MODE, key, iv);
+    updateBytes = encipher.update(input, 0, input.length, output, 0);
+    finalBytes = encipher.doFinal(input, 0, 0, output, updateBytes);
+}
+
+properties.setProperty(CryptoCipherFactory.CLASSES_KEY, CipherProvider.JCE.getClassName());
+try (CryptoCipher decipher = Utils.getCipherInstance(transform, properties)) {
+    decipher.init(Cipher.DECRYPT_MODE, key, iv);
+    decipher.doFinal(output, 0, updateBytes + finalBytes, decoded, 0);
+}
+```
+
+암호화와 복호화가 끝나면 `doFinal`을 호출하라고 예제가 적는다.
+
+## 스트림
+
+[StreamExample](https://commons.apache.org/proper/commons-crypto/xref-test/org/apache/commons/crypto/examples/StreamExample.html)는 `CryptoOutputStream`으로 암호화하고 `CryptoInputStream`으로 복호화한다.
+
+```java
+try (CryptoOutputStream cos = new CryptoOutputStream(transform, properties, outputStream, key, iv)) {
+    cos.write(getUTF8Bytes(input));
+    cos.flush();
+}
+
+try (CryptoInputStream cis = new CryptoInputStream(transform, properties, inputStream, key, iv)) {
+    while ((i = cis.read(decryptedData, decryptedLen, decryptedData.length - decryptedLen)) > -1) {
+        decryptedLen += i;
+    }
+}
+```
+
+`ByteBuffer` 암호 예는 `CipherByteBufferExample.java`를 본다.

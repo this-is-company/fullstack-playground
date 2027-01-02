@@ -1,6 +1,6 @@
 # Commons DbUtils
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -70,4 +70,36 @@ try {
 }
 ```
 
-`DbUtils.close`는 null 검사를 호출자가 하지 않게 해 준다. 갱신, Bean 핸들러, 나머지 예는 [examples.html](https://commons.apache.org/proper/commons-dbutils/examples.html)에 이어진다.
+`DbUtils.close`는 null 검사를 호출자가 하지 않게 해 준다.
+
+## 갱신
+
+예제 페이지는 `update`로 삽입과 수정을 보여 준다.
+
+```java
+QueryRunner run = new QueryRunner(dataSource);
+int inserts = run.update("INSERT INTO Person (name,height) VALUES (?,?)", "John Doe", 1.82);
+int updates = run.update("UPDATE Person SET height=? WHERE name=?", 2.05, "John Doe");
+```
+
+오래 걸리는 호출은 `AsyncQueryRunner`를 쓴다. 메서드는 `QueryRunner`와 같고, 반환값은 `Callable`이다.
+
+```java
+AsyncQueryRunner asyncRun = new AsyncQueryRunner(dataSource);
+Callable<Integer> callable = asyncRun.update("UPDATE Person SET height=? WHERE name=?", 2.05, "John Doe");
+```
+
+## Bean 핸들러
+
+직접 구현한 핸들러 대신, 첫 행을 JavaBean으로 바꾸는 `BeanHandler`와 모든 행을 `List`로 바꾸는 `BeanListHandler`가 있다.
+
+```java
+QueryRunner run = new QueryRunner(dataSource);
+ResultSetHandler<Person> h = new BeanHandler<Person>(Person.class);
+Person p = run.query("SELECT * FROM Person WHERE name=?", h, "John Doe");
+
+ResultSetHandler<List<Person>> listHandler = new BeanListHandler<Person>(Person.class);
+List<Person> persons = run.query("SELECT * FROM Person", listHandler);
+```
+
+컬럼 이름은 빈 속성 이름과 대소문자를 무시하고 맞춘다. `firstname`은 `setFirstName()`으로 들어간다. 컬럼 이름에 Java 메서드에 쓰기 어려운 문자가 있으면 SQL에서 별칭을 주거나 `BeanProcessor`를 확장한다. 자세한 매핑은 [examples.html](https://commons.apache.org/proper/commons-dbutils/examples.html)의 Custom BeanProcessor 절을 본다.

@@ -1,6 +1,6 @@
 # Commons RDF
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -45,4 +45,32 @@ import org.apache.commons.rdf.simple.SimpleRDF;
 RDF rdf = new SimpleRDF();
 ```
 
-`RDF` 팩토리로 IRI, 빈 노드, 리터럴, 트리플, 그래프를 만드는 이어지는 예는 [introduction.html](https://commons.apache.org/proper/commons-rdf/introduction.html)에 있다. 구현 선택과 Maven 사용은 [userguide.html](https://commons.apache.org/proper/commons-rdf/userguide.html)을 본다.
+튜토리얼은 상대 IRI를 쓰며, 일부 구현은 절대 IRI가 필요하다고 적는다.
+
+```java
+IRI alice = rdf.createIRI("Alice");
+IRI knows = rdf.createIRI("knows");
+IRI bob = rdf.createIRI("Bob");
+Triple aliceKnowsBob = rdf.createTriple(alice, knows, bob);
+```
+
+트리플의 주어, 술어, 목적어는 `getSubject()`, `getPredicate()`, `getObject()`로 읽는다. 구현마다 출력이 같게 하려면 `ntriplesString()`을 쓰라고 튜토리얼이 권한다.
+
+여러 트리플을 그래프에 모은다.
+
+```java
+Graph graph = rdf.createGraph();
+graph.add(aliceKnowsBob);
+graph.add(alice, knows, charlie);
+graph.add(alice, plays, tennis);
+```
+
+질의는 `iterate`에 와일드카드로 `null`을 넘긴다. 테니스를 하는 사람을 찾는 예:
+
+```java
+for (Triple triple : graph.iterate(null, plays, tennis)) {
+    System.out.println(triple.getSubject());
+}
+```
+
+구현 선택과 Maven 사용의 나머지 내용은 [userguide.html](https://commons.apache.org/proper/commons-rdf/userguide.html)을 본다.

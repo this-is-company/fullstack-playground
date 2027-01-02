@@ -1,6 +1,6 @@
 # Commons JCI
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -38,6 +38,24 @@ CompilationResult result = compiler.compile(
     sources, new FileResourceReader(sourceDir), new FileResourceStore(targetDir));
 
 System.out.println(result.getErrors().length + " errors");
+System.out.println(result.getWarnings().length + " warnings");
 ```
 
-다시 로드하는 클래스 로더와 파일 감시의 사용은 [usage.html](https://commons.apache.org/proper/commons-jci/usage.html)의 나머지 절을 본다.
+오류 줄 번호 같은 정보는 같은 방식으로 읽을 수 있다. 컴파일러가 지원하면 컴파일이 끝나기 전에 `CompilationProblemHandler`로 오류를 받을 수 있다. 예제 모듈에는 단순한 JSP 서블릿과 javac와 비슷한 명령줄이 있다.
+
+## 파일 시스템 감시와 다시 로드
+
+사용 문서는 JCI의 하위 프로젝트가 `FilesystemAlterationMonitor`를 제공한다고 한다. `ReloadingListener`나 비슷한 리스너를 붙이면 `ReloadingClassLoader`의 클래스 다시 로드를 일으킬 수 있다.
+
+```java
+ReloadingClassLoader classloader = new ReloadingClassLoader(this.getClass().getClassLoader());
+ReloadingListener listener = new ReloadingListener();
+
+listener.addReloadNotificationListener(classloader);
+
+FilesystemAlterationMonitor fam = new FilesystemAlterationMonitor();
+fam.addListener(directory, listener);
+fam.start();
+```
+
+설정 파일 변경만 알고 싶으면 `FileChangeListener`를 확장해 직접 리스너를 만들 수 있다고 문서가 적는다. Eclipse 컴파일러를 쓰려면 `commons-jci-eclipse` 1.1을 넣는다. 다른 artifact는 `commons-jci-groovy`, `commons-jci-janino`, `commons-jci-rhino`다.

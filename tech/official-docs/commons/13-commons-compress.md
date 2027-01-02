@@ -1,6 +1,6 @@
 # Commons Compress
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -55,4 +55,75 @@ LZMA와 Brotli는 형식을 탐지할 방법이 없어 `createCompressorInputStr
 
 1.14부터 `CompressorStreamFactory`는 압축하거나 풀 때 쓸 메모리 상한을 선택 생성자 인자로 받을 수 있다. 1.14 시점에는 이 설정이 Z 등의 압축 해제에만 영향을 준다고 예제 문서가 적는다.
 
-tar나 zip의 항목을 하나씩 읽고 쓰는 더 긴 예는 [examples.html](https://commons.apache.org/proper/commons-compress/examples.html)에 이어진다.
+## 아카이브 풀기
+
+예제 문서는 7z를 제외한 형식은 `ArchiveInputStream` 하위 클래스로 읽는다고 한다. 7z는 임의 접근이 필요해서 `SevenZFile`을 쓴다. `getName`이 돌려주는 이름은 아카이브에 저장된 원문이며, 대상 운영체제의 유효한 상대 경로라는 보장이 없다. 예제의 가상 메서드 `fileName`은 호출자가 작성하고, 결과 파일이 `targetDir` 안에 있는지 확인하라고 문서가 적는다.
+
+```java
+File targetDir = ...
+try (ArchiveInputStream i = ... /* 형식에 맞는 스트림, 버퍼링 */) {
+    ArchiveEntry entry = null;
+    while ((entry = i.getNextEntry()) != null) {
+        if (!i.canReadEntryData(entry)) {
+            continue;
+        }
+        String name = fileName(targetDir, entry);
+        File f = new File(name);
+        if (entry.isDirectory()) {
+            if (!f.isDirectory() && !f.mkdirs()) {
+                throw new IOException("failed to create directory " + f);
+            }
+        } else {
+            File parent = f.getParentFile();
+            if (!parent.isDirectory() && !parent.mkdirs()) {
+                throw new IOException("failed to create directory " + parent);
+            }
+            try (OutputStream o = Files.newOutputStream(f.toPath())) {
+                IOUtils.copy(i, o);
+            }
+        }
+    }
+}
+```
+
+`tar.gz`처럼 압축과 아카이브를 겹칠 때는 `ArchiveInputStream`을 `CompressorInputStream` 위에 둔다.
+
+```java
+try (InputStream fi = Files.newInputStream(Paths.get("my.tar.gz"));
+     InputStream bi = new BufferedInputStream(fi);
+     InputStream gzi = new GzipCompressorInputStream(bi);
+     ArchiveInputStream o = new TarArchiveInputStream(gzi)) {
+}
+```
+
+## 아카이브 만들기
+
+파일 모음을 넣을 때는 `createArchiveEntry`로 항목을 만들고, `putArchiveEntry` 뒤에 내용을 쓰고, `closeArchiveEntry`한다. 모두 넣은 뒤 `finish`하고 닫는다. 가상 메서드 `entryName`은 호출자가 아카이브에 기록할 이름을 만든다.
+
+```java
+Collection<File> filesToArchive = ...
+try (ArchiveOutputStream o = ... /* 형식에 맞는 스트림 */) {
+    for (File f : filesToArchive) {
+        ArchiveEntry entry = o.createArchiveEntry(f, entryName(f));
+        o.putArchiveEntry(entry);
+        if (f.isFile()) {
+            try (InputStream i = Files.newInputStream(f.toPath())) {
+                IOUtils.copy(i, o);
+            }
+        }
+        o.closeArchiveEntry();
+    }
+    o.finish();
+}
+```
+
+`tar.gz`를 쓸 때는 `ArchiveOutputStream`을 `CompressorOutputStream` 위에 둔다.
+
+```java
+try (OutputStream fo = Files.newOutputStream(Paths.get("my.tar.gz"));
+     OutputStream gzo = new GzipCompressorOutputStream(fo);
+     ArchiveOutputStream o = new TarArchiveOutputStream(gzo)) {
+}
+```
+
+형식마다 다른 세부, 7z 읽기와 쓰기는 [examples.html](https://commons.apache.org/proper/commons-compress/examples.html)의 나머지 절을 본다.
