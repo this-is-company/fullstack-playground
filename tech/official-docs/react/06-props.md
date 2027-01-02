@@ -1,6 +1,6 @@
 # 컴포넌트에 props 넘기기
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -142,7 +142,14 @@ export default function Profile() {
 
 props는 불변이다. 컴포넌트가 props를 바꿔야 하면 부모에게 다른 props를 달라고 해야 한다. 예전 props 객체는 버려진다. props를 직접 바꾸려 하지 않는다. 사용자 입력에 응답하려면 상태를 설정한다. 상태는 [State: A Component's Memory](https://react.dev/learn/state-a-components-memory)에서 다룬다.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처: https://react.dev/learn/passing-props-to-a-component
+
+- **Extract a component**: `Profile`이 `imageId`, `name`, `profession`, `awards`, `discovery`, `imageSize`를 props로 받게 한다. `imageSize`에는 기본값을 줄 수 있다. `awards`가 배열이면 `awards.length`로 개수를 셀 수 있다. 사람 정보를 객체 하나 prop으로 넘겨도 된다.
+- **Adjust the image size based on a prop**: `Avatar` 안에서 `size`에 맞춰 `width`/`height`와 이미지 URL을 정한다. 고해상도 화면은 `window.devicePixelRatio`를 볼 수 있다. 이미지 요청 방식은 `Avatar` 안에 숨긴다.
+- **Passing JSX in a `children` prop**: `Card`가 `children`을 받아 두 자리에서 같은 래퍼로 쓴다. 모든 카드에 제목이 필요하면 `title`을 별도 prop으로 둘 수 있다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Passing Props to a Component의 챌린지 정답
-- 예제가 쓰는 `getImageUrl` 유틸리티 구현
+- 예제가 쓰는 `getImageUrl` 유틸리티 구현 전체. 학습 페이지의 보조 함수다

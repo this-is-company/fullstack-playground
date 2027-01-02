@@ -1,6 +1,6 @@
 # Quick Start에서 매일 쓰는 React 개념
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -215,8 +215,10 @@ function MyButton({ count, onClick }) {
 
 버튼을 누르면 `onClick`이 실행되고, 그 안의 `setCount(count + 1)`이 `MyApp`의 `count`를 올린다. 새 `count`는 각 버튼에 prop으로 내려가므로 모두 같은 값을 보여 준다.
 
+Quick Start 페이지 자체에는 챌린지가 없다. 컴포넌트, JSX, 상태, props의 챌린지는 이후 Learn 노트에 있다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Quick Start가 가리키는 MDN, javascript.info의 JavaScript 문법 본문
-- Quick Start가 연결하는 HTML to JSX 변환기 사용법
-- 문서 홈의 컨퍼런스 영상과 커뮤니티 소개
+- Quick Start가 가리키는 MDN, javascript.info의 JavaScript 문법 본문. React 문서가 아닌 JavaScript 참고 문서다
+- Quick Start가 연결하는 HTML to JSX 변환기 사용법. 외부 변환 도구다
+- 문서 홈의 컨퍼런스 영상과 커뮤니티 소개. 학습 장과 레퍼런스 본문이 아니다

@@ -1,6 +1,6 @@
 # Thinking in React: 컴포넌트, 정적 화면, 상태
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -123,7 +123,9 @@ function SearchBar({
 
 이벤트와 상태 갱신은 [Adding Interactivity](https://react.dev/learn/adding-interactivity)에서 이어진다.
 
+Thinking in React 페이지에는 챌린지가 없다. 이벤트와 상태는 Adding Interactivity 장에서 이어진다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Thinking in React 목업 그림 자체
-- Thinking in React가 연결하는 Adding Interactivity의 나머지 장
+- Thinking in React 목업 그림 자체. 글이 아닌 이미지다
+- Adding Interactivity 장의 본문. [09-events.md](09-events.md)부터 [11-render-and-state-updates.md](11-render-and-state-updates.md)에 정리했다

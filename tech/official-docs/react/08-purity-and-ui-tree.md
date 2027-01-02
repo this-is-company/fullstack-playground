@@ -1,6 +1,6 @@
 # 순수한 컴포넌트와 UI 트리
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -89,14 +89,41 @@ function TeaGathering() {
 
 ## UI를 트리로 보기
 
-[Your UI as a Tree](https://react.dev/learn/understanding-your-ui-as-a-tree)는 React가 컴포넌트와 모듈의 관계를 트리로 모델링한다고 설명한다. Describing the UI 장 소개도 같은 내용을 요약한다.
+[Your UI as a Tree](https://react.dev/learn/understanding-your-ui-as-a-tree)는 React가 컴포넌트와 모듈의 관계를 트리로 모델링한다고 설명한다. 브라우저는 HTML을 DOM 트리로, CSS를 CSSOM 트리로 다룬다. 모바일 플랫폼도 뷰 계층을 트리로 나타낸다. React도 컴포넌트 관계를 트리로 관리한다. 이 트리는 데이터 흐름과 렌더·앱 크기 최적화를 이해하는 도구다.
 
-- 렌더 트리는 컴포넌트의 부모·자식 관계를 나타낸다. 루트에 가까운 컴포넌트는 상위 컴포넌트, 자식이 없는 컴포넌트는 잎 컴포넌트다. 이 구분은 데이터 흐름과 렌더 성능을 이해하는 데 쓰인다.
-- 모듈 의존 트리는 JavaScript 모듈 관계를 나타낸다. 빌드 도구는 이 트리로 클라이언트가 받을 JavaScript를 묶는다. 번들이 크면 사용자 경험이 나빠진다. 의존 트리를 이해하면 그런 문제를 디버그하기 쉽다.
+### 렌더 트리
+
+컴포넌트를 중첩하면 부모와 자식이 생긴다. 앱을 렌더할 때 이 관계를 렌더 트리로 그릴 수 있다. 공식 Inspirations 예에서 루트는 `App`이고, `App`이 `FancyText`와 `InspirationGenerator`를 렌더하며, `InspirationGenerator`가 `FancyText`와 `Copyright`를 렌더한다.
+
+렌더 트리의 노드는 React 컴포넌트다. HTML 태그는 들어 있지 않다. React는 플랫폼에 묶이지 않으며, 웹에서는 HTML을, 다른 플랫폼에서는 그 플랫폼의 UI 기본 요소를 쓸 수 있다.
+
+렌더 트리는 한 번의 렌더를 나타낸다. 조건부 렌더링이 있으면 데이터에 따라 자식이 달라지므로, 렌더마다 트리가 달라질 수 있다. 그래도 렌더 트리는 상위 컴포넌트와 잎 컴포넌트를 찾는 데 쓰인다. 상위 컴포넌트는 루트에 가깝고, 아래 모든 컴포넌트의 렌더 성능에 영향을 주며 복잡도가 큰 경우가 많다. 잎 컴포넌트는 자식이 없고 자주 다시 렌더되는 경우가 많다.
+
+### 모듈 의존 트리
+
+컴포넌트와 로직을 파일로 나누면 JavaScript 모듈이 생긴다. 모듈 의존 트리의 노드는 모듈이고, 가지는 그 모듈의 `import`다. 루트는 진입점 모듈이며, 보통 루트 컴포넌트를 담는다.
+
+같은 Inspirations 앱의 의존 트리는 렌더 트리와 비슷하지만 다르다.
+
+- 노드는 컴포넌트가 아니라 모듈이다.
+- `inspirations.js`처럼 컴포넌트가 아닌 모듈도 들어간다.
+- `Copyright.js`는 `App.js`가 import하므로 의존 트리에서는 `App.js` 아래에 있다. 렌더 트리에서 `Copyright`는 `InspirationGenerator`의 자식이다. `InspirationGenerator`가 `children`으로 JSX를 받기 때문이다.
+
+번들러는 의존 트리로 클라이언트에 보낼 모듈을 정한다. 앱이 커지면 번들도 커지기 쉽다. 큰 번들은 내려받고 실행하는 비용이 크고, UI가 그려지는 시간을 늦출 수 있다.
+
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처: https://react.dev/learn/keeping-components-pure
+
+- **Fix a broken clock**: DOM을 직접 고치는 부수 효과가 필요 없다. 렌더에서 `className`을 계산해 JSX에 넣는다.
+- **Fix a broken profile**: `currentPerson` 같은 기존 변수에 쓰면 `Profile`, `Header`, `Avatar`가 모두 불순해진다. 그 변수를 없애고 `person`을 props로 내린다. React는 컴포넌트 실행 순서를 보장하지 않으므로, 변수로 통신하지 않는다.
+- **Fix a broken story tray**: props로 받은 `stories`에 `push`하면 렌더 전에 있던 배열을 바꾼다. Strict Mode는 컴포넌트를 두 번 호출하므로 “Create Story”가 두 번 붙는 것으로 드러난다. 배열을 건드리지 않고 “Create Story”를 따로 렌더하거나, 복사한 새 배열에만 `push`한다. `push`, `pop`, `reverse`, `sort`는 원본을 바꾸고, `slice`, `filter`, `map`은 새 배열을 만든다.
+
+Your UI as a Tree 페이지에는 챌린지가 없다.
+
+StrictMode의 개발 전용 동작 목록은 [17-reference-components-and-apis.md](17-reference-components-and-apis.md)에 있다. Rules of React 본문은 [28-rules-of-react.md](28-rules-of-react.md)에 있다.
 
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Keeping Components Pure의 챌린지 정답
-- https://react.dev/learn/understanding-your-ui-as-a-tree 본문의 트리 그림과 세부 설명
-- https://react.dev/reference/rules 의 나머지 규칙 본문
-- StrictMode가 켜는 개발 전용 동작의 나머지 목록
+- Your UI as a Tree의 트리 그림 자체. 글이 아닌 다이어그램이다
+- Rules of React 각 페이지의 나머지 예제. 규칙 요약은 28번 노트에 있다

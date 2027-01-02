@@ -1,6 +1,6 @@
 # Effect로 외부 시스템과 맞추기
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -161,11 +161,42 @@ Effect는 클라이언트에서만 실행되고, 서버 렌더 중에는 실행�
 
 [useLayoutEffect](https://react.dev/reference/react/useLayoutEffect)는 브라우저가 화면을 다시 그리기 전에 실행되는 `useEffect`다. 툴팁 높이를 재서 위치를 정하는 것처럼, 레이아웃을 잰 뒤 다시 렌더해야 할 때 쓴다. `useLayoutEffect`와 그 안의 상태 갱신은 브라우저가 화면을 다시 그리는 것을 막는다. 지나치면 앱이 느려지므로, 가능하면 `useEffect`를 쓴다. 서버에는 레이아웃 정보가 없으므로 `useLayoutEffect`는 서버에서 동작하지 않는다.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처:
+
+- https://react.dev/learn/synchronizing-with-effects
+- https://react.dev/learn/you-might-not-need-an-effect
+- https://react.dev/learn/lifecycle-of-reactive-effects
+- https://react.dev/learn/separating-events-from-effects
+- https://react.dev/learn/removing-effect-dependencies
+
+- **Focus a field on mount**: 렌더 중 `focus()`는 부수 효과다. Effect로 감싸고, 마운트 때만 실행하려면 의존성을 `[]`로 둔다.
+- **Focus a field conditionally**: 조건 로직을 Effect 안에 두고, Effect가 읽는 `shouldFocus`를 의존성에 넣는다.
+- **Fix an interval that fires twice**: Strict Mode 재마운트가 버그를 드러낸다. Effect가 시작한 간격에 정리 함수가 없다. `setInterval` ID를 저장하고 정리에서 `clearInterval`한다. 개발에서는 설정·정리·설정이 보이고, 운영에서는 한 번만 설정된다.
+- **Fix fetching inside an Effect**: 느린 이전 요청이 나중에 끝나면 이전 인물의 소개가 남는다. 정리 함수에서 `ignore`를 `true`로 바꿔, 정리된 Effect의 응답을 무시한다. 마지막 사람의 Effect만 `ignore`가 `false`다.
+- **Transform data without Effects**: 필요한 상태는 `todos`와 `showActive`뿐이다. 나머지 중복 상태는 렌더 중에 계산하고, `footer`도 JSX에 직접 둔다.
+- **Cache a calculation without Effects**: 상태와 Effect를 빼고 `useMemo`로 `getVisibleTodos()` 결과를 캐시한다. 또는 `text`를 `NewTodo` 안으로 옮겨, 입력할 때 부모가 리렌더되지 않게 한다.
+- **Reset state without Effects**: `EditContact`를 둘로 나누고, 안쪽 `EditForm`에 `savedContact.id`를 `key`로 넘겨 연락처가 바뀔 때 폼 상태를 재설정한다.
+- **Submit a form without Effects**: 메시지는 “Thank you”가 보여서 보내는 것이 아니라, 사용자가 폼을 제출해서 보낸다. Effect를 지우고 `handleSubmit`에서 `sendMessage`를 호출한다.
+- **Fix reconnecting on every keystroke**: 의존성 배열이 없으면 매 리렌더 뒤에 다시 동기화한다. 배열을 넣고, Effect가 읽는 반응형 값 `roomId`를 넣는다. 컴포넌트 밖의 `serverUrl`은 넣지 않아도 된다.
+- **Switch synchronization on and off**: `setPosition` 호출이나 이벤트 구독 로직을 `if (canMove)`로 감싼다. 두 경우 모두 Effect가 `canMove`를 읽으므로 의존성에 넣는다.
+- **Investigate a stale value bug**: 린터 억제를 먼저 없앤다. 컴포넌트 안의 `handleMove`는 반응형 값이다. 의존성을 `[]`로 속이면 Effect가 다시 동기화되지 않아, 첫 렌더의 `handleMove`가 그때의 `canMove`를 계속 본다. 린터를 속이지 않으면 오래된 값 문제가 생기지 않는다.
+- **Fix a connection switch**: `createConnection`은 prop이므로 의존성이다. 인라인 함수로 넘기면 매 렌더 값이 달라질 수 있다. 대신 `isEncrypted` 불리언을 내리고, Effect 안에서 연결 함수를 고른다. 컴포넌트 밖 함수는 반응형이 아니다.
+- **Populate a chain of select boxes**: 행성 목록과, 현재 `planetId`의 장소 목록은 서로 다른 동기화다. Effect를 둘로 나눈다. 반복을 줄이려면 Effect를 합치지 말고 `useSelectOptions` 같은 커스텀 Hook으로 뺀다. Effect는 코드 재사용 도구가 아니다.
+- **Fix a variable that doesn't update**: 린터 억제를 없애고 `increment`를 의존성에 넣으면, 값이 바뀔 때 Effect가 간격을 다시 시작한다.
+- **Fix a freezing counter**: Effect가 `increment`를 읽어 매 틱마다 간격을 지운다. `onTick` Effect Event로 틱 코드를 빼면, `increment` 변경이 Effect를 다시 실행하지 않는다.
+- **Fix a non-adjustable delay**: `setInterval`은 `delay`에 반응해야 한다. `onMount`처럼 시점만 말하는 이름으로 코드를 빼지 말고, 반응형 코드를 Effect 안으로 되돌린다. Effect Event 이름은 `onTick`, `onMessage`처럼 사용자 관점의 일로 둔다.
+- **Fix a delayed notification**: 지연 알림 안의 `roomId`는 호출 시점의 최신 값이라, 방을 빨리 바꾸면 두 알림이 같은 방을 가리킨다. Effect가 `onConnected(roomId)`로 연결 당시의 방을 인자로 넘긴다. 이미 예약한 알림은 Effect 정리에서 timeout을 지워 취소한다.
+- **Fix a resetting interval**: Effect 안에서 `count`를 읽으면 매 틱 의존성이 바뀐다. `setCount(c => c + 1)`로 바꾸면 Effect가 `count`를 읽지 않아도 되고, 의존성을 `[]`로 둘 수 있다.
+- **Fix a retriggering animation**: Effect는 최신 `duration`을 읽어야 하지만, 그 변경에 반응할 필요는 없다. 비반응형 한 줄을 Effect Event로 빼 Effect에서 호출한다.
+- **Fix a reconnecting chat**: `options` 객체는 의도치 않게 다시 만들어질 수 있다. Effect 밖에서 `roomId`, `serverUrl` 같은 원시 값을 읽고 그것만 의존성으로 둔다. 가능하면 객체 prop 대신 더 구체적인 원시 prop을 받는다.
+- **Fix a reconnecting chat, again**: 테마를 바꾸면 `onMessage`와 `createConnection`이 새로 만들어져 채팅이 다시 연결된다. `onMessage`는 Effect Event로 감싸 의존성에서 뺀다. `createConnection`은 방이나 암호화가 바뀌면 반응해야 하므로, 함수 대신 `roomId`와 `isEncrypted`를 내리고 Effect 안에서 연결 함수를 만든다.
+
+`useInsertionEffect` 사용법은 [21-remaining-hooks.md](21-remaining-hooks.md)에 있다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Synchronizing with Effects의 나머지 예와 챌린지
-- You Might Not Need an Effect의 나머지 구체 예와 챌린지
-- Lifecycle of Reactive Effects, Separating Events from Effects, Removing Effect Dependencies의 챌린지와 나머지 예
-- useEffect Usage의 데이터 가져오기, 서버와 클라이언트의 다른 내용, Troubleshooting 전체
-- useLayoutEffect의 서버 오류 대안 전체
-- useInsertionEffect 레퍼런스: https://react.dev/reference/react/useInsertionEffect
+- Synchronizing with Effects, You Might Not Need an Effect의 나머지 샌드박스 전체. 사용 요지와 챌린지 방향은 위에 적었다
+- useEffect Usage의 데이터 가져오기 Troubleshooting 샌드박스 전체. 프레임워크의 데이터 가져오기 방법을 권하는 내용은 위에 적었다
+- useLayoutEffect의 서버 경고 Troubleshooting 샌드박스 전체. 서버에는 레이아웃 정보가 없다는 요지는 위에 적었다

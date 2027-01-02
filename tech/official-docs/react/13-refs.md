@@ -1,6 +1,6 @@
 # ref로 값 기억하기와 DOM 다루기
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -8,6 +8,8 @@
 - https://react.dev/learn/referencing-values-with-refs
 - https://react.dev/learn/manipulating-the-dom-with-refs
 - https://react.dev/reference/react/useRef
+- https://react.dev/reference/react/useImperativeHandle
+- https://react.dev/reference/react-dom/flushSync
 
 [Escape Hatches](https://react.dev/learn/escape-hatches)는 컴포넌트가 React 바깥 시스템과 맞춰야 할 때 쓰는 탈출구를 다룬다. 입력에 포커스를 주거나, React 없이 만든 비디오 플레이어를 재생·일시정지하거나, 원격 서버 메시지를 듣는 경우가 해당한다. 앱 로직과 데이터 흐름의 대부분은 이 기능에 기대지 않아야 한다.
 
@@ -162,8 +164,24 @@ const ref = useRef(initialValue)
 
 `new VideoPlayer()`처럼 비싼 초기값을 매 렌더 만들면 낭비다. `useRef(null)`로 두고, 첫 사용 때 `if (playerRef.current === null) { playerRef.current = new VideoPlayer(); }`처럼 초기화할 수 있다. 결과가 항상 같고 초기화 때만 실행되므로 예측 가능하다.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처:
+
+- https://react.dev/learn/referencing-values-with-refs
+- https://react.dev/learn/manipulating-the-dom-with-refs
+
+- **Fix a broken chat input**: 리렌더마다 지역 변수가 다시 만들어진다. timeout ID는 지역 변수가 아니라 ref에 저장해 렌더 사이에 유지한다.
+- **Fix a component failing to re-render**: `{isOnRef.current ? 'On' : 'Off'}`처럼 렌더 결과에 ref를 쓰면, 그 정보는 상태가 되어야 한다. ref를 빼고 상태를 쓴다.
+- **Fix debouncing**: 모듈 변수의 `timeoutID`는 모든 버튼이 공유한다. 버튼마다 ref를 두면 서로 간섭하지 않는다.
+- **Read the latest state**: timeout 같은 비동기 작업에서는 그 렌더의 상태 스냅샷만 보인다. 최신 입력은 ref에 두고, 렌더에도 쓰므로 상태와 ref를 함께 갱신한다.
+- **Play and pause the video**: `<video>`에 ref를 붙이고, 다음 상태에 따라 `play()` 또는 `pause()`를 호출한다. 브라우저 기본 컨트롤은 `onPlay`/`onPause`에서 `setIsPlaying`을 호출해 상태를 맞춘다.
+- **Focus the search field**: 입력에 ref를 붙이고 DOM 노드의 `focus()`를 호출한다.
+- **Scrolling an image carousel**: 선택된 이미지에만 `selectedRef`를 넘긴다. 스크롤 전에 DOM이 갱신되어야 하므로 `flushSync`로 상태를 바로 커밋한다. 그렇지 않으면 ref가 이전에 선택된 항목을 가리킨다.
+- **Focus the search field with separate components**: `SearchButton`이 클릭을 `<button>`에 넘기고, 부모는 `SearchInput`에 ref를 넘긴다. 공식 풀이는 `SearchInput`이 그 ref를 실제 `<input>`에 전달하게 한다.
+
+`useImperativeHandle` 사용법은 [21-remaining-hooks.md](21-remaining-hooks.md)에, `flushSync`는 [25-react-dom-apis.md](25-react-dom-apis.md)에 있다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Referencing Values with Refs, Manipulating the DOM with Refs의 챌린지 정답
-- useImperativeHandle 레퍼런스 본문 전체: https://react.dev/reference/react/useImperativeHandle
-- flushSync 레퍼런스 본문 전체: https://react.dev/reference/react-dom/flushSync
+- Manipulating the DOM 챌린지 중 ref를 자식 컴포넌트로 넘기는 세부 API. React 19 함수 컴포넌트는 `ref`를 prop으로 받을 수 있다. `forwardRef`는 레거시로 [30-legacy-apis.md](30-legacy-apis.md)에 있다

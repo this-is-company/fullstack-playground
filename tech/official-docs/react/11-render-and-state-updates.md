@@ -1,6 +1,6 @@
 # 렌더와 커밋, 상태 스냅샷, 객체와 배열 갱신
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -22,6 +22,14 @@
 3. DOM에 커밋한다.
 
 장은 이 과정을 요리와 서빙에 비유한다. 컴포넌트는 재료로 요리를 만드는 주방이고, React는 주문을 받아 손님에게 가져가는 웨이터다.
+
+렌더가 일어나는 이유는 두 가지다. 앱이 시작될 때의 첫 렌더와, 그 컴포넌트나 조상의 상태가 갱신된 뒤의 리렌더다. 첫 렌더는 대상 DOM 노드로 `createRoot`를 호출한 뒤 `root.render`에 컴포넌트를 넘겨 촉발한다. `set` 함수로 상태를 갱신하면 렌더가 큐에 들어간다.
+
+렌더는 React가 컴포넌트를 호출하는 일이다. 첫 렌더에서는 루트 컴포넌트를 호출하고, 이후에는 상태 갱신이 촉발한 함수 컴포넌트를 호출한다. 중첩된 컴포넌트를 재귀로 호출해, 화면에 무엇을 그릴지 정한다. 첫 렌더에서는 DOM 노드를 만들고, 리렌더에서는 이전 렌더와 달라진 속성을 계산한다. 그 정보는 커밋 단계까지 쓰지 않는다. 렌더는 항상 순수해야 한다. 같은 입력이면 같은 JSX를 반환하고, 렌더 전에 있던 객체와 변수를 바꾸지 않는다. 개발 중 Strict Mode는 각 컴포넌트 함수를 두 번 호출해 불순한 실수를 드러낸다.
+
+커밋 단계에서는 React가 DOM을 바꾼다. 첫 렌더에서는 `appendChild()`로 만든 노드를 화면에 넣고, 리렌더에서는 렌더 중에 계산한 최소 연산만 적용한다. 이전과 결과가 같으면 DOM을 건드리지 않는다. 공식 `Clock` 예에서 부모가 1초마다 다른 `time`을 넘겨도, `<input>`의 값은 유지된다. `<input>`이 이전과 같은 자리에 있으면 React는 그 입력과 `value`를 건드리지 않기 때문이다.
+
+커밋이 끝나면 브라우저가 화면을 다시 그린다. 문서에서는 렌더와 헷갈리지 않도록 이 과정을 painting이라고 부른다. 갱신된 컴포넌트 아래를 전부 다시 렌더하는 기본 동작이 성능 문제가 되면, 문서의 Performance 절에 적힌 선택적 방법을 쓴다. 미리 최적화하지 말라고 안내한다.
 
 ## 상태는 스냅샷이다
 
@@ -116,8 +124,30 @@ function handleToggle(artworkId, nextSeen) {
 
 배열 복사가 번거로우면 Immer를 쓸 수 있다.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처:
+
+- https://react.dev/learn/state-as-a-snapshot
+- https://react.dev/learn/queueing-a-series-of-state-updates
+- https://react.dev/learn/updating-objects-in-state
+- https://react.dev/learn/updating-arrays-in-state
+
+- **Implement a traffic light**: `walk`는 그 렌더의 값이다. `setWalk`는 다음 렌더만 바꾼다. `alert`를 `setWalk` 앞이나 뒤에 두어도 그 핸들러의 `walk`는 그대로다. `walk`가 참이면 “Stop is next”처럼 그 렌더의 값을 읽는다.
+- **Fix a request counter**: 클릭 시점의 `pending`으로 `setPending(pending - 1)`하면 틀린 값이 된다. 올리거나 내리려면 `setPending(p => p - 1)`처럼 업데이터 함수를 넘겨, 클릭 당시 값이 아니라 최신 상태를 기준으로 바꾼다.
+- **Implement the state queue yourself**: 페이지가 설명한 대로, 큐에 쌓인 갱신을 앞에서부터 적용해 최종 상태를 계산한다.
+- **Fix incorrect state updates**: `player`를 직접 바꾸지 않고 새 객체로 설정한다. 성만 바꿀 때도 `...player`로 기존 필드를 복사해 점수가 사라지지 않게 한다.
+- **Find and fix the mutation**: `shape.position`을 바꾸면 `initialPosition`과 같은 객체를 바꾼다. `handleMove`에서 변경을 없애고 스프레드로 도형을 복사한다. `+=`는 변경이므로 `+`로 다시 쓴다.
+- **Update an object with Immer**: Immer로 다시 쓰면 핸들러가 변경처럼 보여도, Immer가 기존 객체를 바꾸지 않아 버그가 나지 않는다.
+- **Update an item in the shopping cart**: `map`으로 새 배열을 만들고, 바꿀 항목만 스프레드로 복사한다.
+- **Remove an item from the shopping cart**: `map`으로 수량을 바꾼 뒤, `count`가 `0`인 항목을 `filter`로 뺀다.
+- **Fix the mutations using non-mutative methods**: 추가는 배열 스프레드, 변경은 `map`, 삭제는 `filter`로 새 배열을 만든다.
+- **Fix the mutations using Immer**: Immer가 준 `draft`만 바꾼다. 경우에 따라 변경 방식과 `map`/`filter`를 섞어도 된다.
+
+Render and Commit 페이지에는 챌린지가 없다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Render and Commit 본문의 단계별 그림과 세부 설명
-- State as a Snapshot, Queueing a Series of State Updates의 챌린지와 나머지 예
-- Updating Objects in State, Updating Arrays in State의 Immer 샌드박스 전체와 챌린지 정답
+- Render and Commit의 단계별 그림 자체. 글이 아닌 다이어그램이다
+- Immer 예제 샌드박스의 전체 파일. 라이브러리 사용 샌드박스이며, 상태에 쓰는 요지는 위에 적었다
+- 구버전 React 성능 문서(optimizing-performance)의 나머지 기법. Render and Commit이 연결하는 이전 문서다

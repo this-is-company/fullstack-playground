@@ -1,6 +1,6 @@
 # 커스텀 Hook으로 로직 재사용하기
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -124,8 +124,18 @@ Escape Hatches 장의 예는 `usePointerPosition`으로 커서 위치를 추적�
 
 이 페이지의 fade-in 예는 Effect로 외부 애니메이션을 시작·중지한다. Effect끼리의 조율이 많아지면 그 로직을 Effect와 Hook 밖으로 빼는 편이 낫다. 그러면 빼낸 코드가 외부 시스템이 되고, Effect는 그 시스템에 메시지를 보내기만 하면 된다. 같은 fade-in은 평범한 CSS 애니메이션으로 더 단순하고 효율적으로 만들 수도 있다. 때로는 Hook이 필요 없다.
 
+## 챌린지: 공식 풀이가 쓰는 방법
+
+공식 출처: https://react.dev/learn/reusing-logic-with-custom-hooks
+
+- **Extract a `useCounter` Hook**: 카운터 상태와 Effect를 `useCounter`로 뺀다. `App`은 `useState`와 `useEffect`를 더 이상 가져오지 않아도 된다.
+- **Make the counter delay configurable**: `useCounter(delay)`로 간격을 받고, Effect 의존성에 `delay`를 넣는다. `delay`가 바뀌면 간격이 다시 설정된다.
+- **Extract `useInterval` out of `useCounter`**: `useInterval`은 간격을 설정하고 정리하는 일만 한다.
+- **Fix a resetting interval**: `useInterval` 안에서 틱 콜백을 Effect Event로 감싸, `onTick`을 의존성에서 뺀다. 매 리렌더마다 Effect가 다시 동기화되지 않으므로, 배경색 간격이 1초도 되기 전에 다시 시작되지 않는다.
+- **Implement a staggering movement**: `delayedValue`를 상태로 두고, `value`가 바뀌면 Effect가 timeout으로 `delayedValue`를 갱신한다. 이 Effect는 정리가 필요 없다. 정리에서 `clearTimeout`하면 이미 예약한 timeout이 다시 시작되어, 움직임이 끊긴다.
+
+린트별 문서는 [27-devtools-and-eslint.md](27-devtools-and-eslint.md)에, Rules of React 본문은 [28-rules-of-react.md](28-rules-of-react.md)에 있다.
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- Reusing Logic with Custom Hooks의 챌린지 정답과 나머지 예
-- https://react.dev/reference/eslint-plugin-react-hooks 린트별 본문
-- Rules of React의 Components and Hooks must be pure, React calls Components and Hooks 본문
+- Reusing Logic with Custom Hooks의 나머지 샌드박스 전체. 사용 요지와 챌린지 방향은 위에 적었다

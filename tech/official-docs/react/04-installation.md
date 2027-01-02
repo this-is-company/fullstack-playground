@@ -1,6 +1,6 @@
 # React 설치와 앱 시작
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -72,12 +72,14 @@ root.render(<App />);
 
 `createRoot`의 선택 옵션에는 `onCaughtError`, `onUncaughtError`, `onRecoverableError`, `identifierPrefix`가 있다. `identifierPrefix`는 `useId`가 만드는 ID 충돌을 줄일 때 쓴다.
 
+설치 장에서 이어지는 본문은 다음 노트에 있다.
+
+- 처음부터 앱 만들기, 기존 프로젝트에 React 넣기: [18-build-from-scratch-and-existing.md](18-build-from-scratch-and-existing.md)
+- 편집기, TypeScript, Developer Tools: [19-setup-editor-typescript-devtools.md](19-setup-editor-typescript-devtools.md)
+- React Compiler 학습 장: [20-learn-react-compiler.md](20-learn-react-compiler.md)
+- `hydrateRoot`, 서버·정적 API: [25-react-dom-apis.md](25-react-dom-apis.md)
+
 ## 이 노트에서 펼치지 않은 공식 페이지
 
-- https://react.dev/learn/build-a-react-app-from-scratch 본문
-- https://react.dev/learn/add-react-to-an-existing-project 본문
-- https://react.dev/learn/editor-setup
-- https://react.dev/learn/typescript
-- https://react.dev/learn/react-developer-tools
-- Learn의 React Compiler 장 전체
-- `hydrateRoot`, `react-dom/server`, `react-dom/static` API 본문
+- Installation이 연결하는 gist HTML 예제 파일 전체
+- Sunsetting Create React App 블로그 본문. 학습 장이 아닌 블로그다
