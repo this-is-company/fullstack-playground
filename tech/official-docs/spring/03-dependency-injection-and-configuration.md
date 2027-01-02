@@ -1,6 +1,6 @@
 # 의존성 주입과 설정
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -50,7 +50,7 @@ public class MyApplication {
 
 자동 구성 패키지는 엔티티와 Spring Data 저장소처럼 자동 구성된 기능이 기본으로 찾는 패키지다. `@EnableAutoConfiguration`이, 직접이든 `@SpringBootApplication`을 통해서든, 기본 자동 구성 패키지를 정한다. 추가 패키지는 `@AutoConfigurationPackage`로 지정한다.
 
-직접 자동 구성을 만드는 방법은 Core Features의 별도 장에 있으며, 이 노트에서는 펼치지 않았다.
+직접 자동 구성을 만드는 방법은 [16-custom-auto-configuration.md](16-custom-auto-configuration.md)에 있다.
 
 ## 빈과 의존성 주입
 
@@ -197,9 +197,7 @@ public class AppConfig {
 
 `@Component`는 Spring이 관리하는 컴포넌트의 일반 스테레오타입이다. `@Repository`, `@Service`, `@Controller`는 각각 영속성, 서비스, 표현 계층을 위한 `@Component`의 특수화다. `@Repository`는 자동 예외 변환의 표시로도 쓰인다. 서비스 계층이라면 `@Component`보다 `@Service`가 더 알맞은 선택이라고 문서가 적는다.
 
-## 이 노트에서 펼치지 않은 공식 페이지
+## 이 노트에서 이어서 볼 노트
 
-- Framework의 빈 스코프, 지연 초기화, `depends-on`, 자동 연결 협력자, 메서드 주입, 컨테이너 확장점
-- `@Primary`, `@Fallback`, 한정자, 제네릭을 한정자로 쓰는 방법, `@Resource`, `@Value`, `@PostConstruct`와 `@PreDestroy`의 상세 절
-- 환경 추상화, `BeanFactory` API, SpEL, AOP
-- Boot의 “Creating Your Own Auto-configuration”
+- 빈 스코프, `@Primary`, 한정자, `@Value`, 환경 추상화, SpEL, AOP: [23-framework-beans-and-core.md](23-framework-beans-and-core.md)
+- 직접 만드는 자동 구성: [16-custom-auto-configuration.md](16-custom-auto-configuration.md)

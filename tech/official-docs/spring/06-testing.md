@@ -1,6 +1,6 @@
 # 테스트
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -124,7 +124,7 @@ class MyMockMvcTests {
 }
 ```
 
-실행 중인 서버로 테스트하는 절, `RestTestClient`와 `WebTestClient` 커스터마이즈, JMX, Observations, Metrics, Tracing 절은 이 노트에서 펼치지 않았다.
+실행 중인 서버로 테스트하는 절, `RestTestClient`와 `WebTestClient` 커스터마이즈, JMX, Observations, Metrics, Tracing 절은 [21-testing-advanced.md](21-testing-advanced.md)에 있다.
 
 ## 빈 모킹
 
@@ -223,17 +223,10 @@ class MyTestConfiguration {
 
 서비스 연결은 원격 서비스로의 연결이다. Boot 자동 구성은 서비스 연결의 세부 정보를 써서 원격 서비스에 연결할 수 있고, 그때 연결 세부 정보는 연결 관련 설정 프로퍼티보다 우선한다. Testcontainers를 쓸 때는 테스트 클래스의 컨테이너 필드에 애너테이션을 붙여, 컨테이너에서 실행 중인 서비스의 연결 세부 정보를 자동으로 만들 수 있다. 문서 예는 `@Testcontainers`, `@SpringBootTest`, `@Container`, `@ServiceConnection`을 함께 쓴다.
 
-JUnit Extension으로 쓰는 방법, 컨테이너 설정 인터페이스 가져오기, 관리되는 컨테이너의 생명주기, 서비스 연결과 SSL, Dynamic Properties 절의 나머지 본문은 이 노트에서 펼치지 않았다.
+JUnit Extension으로 쓰는 방법, 컨테이너 설정 인터페이스 가져오기, 관리되는 컨테이너의 생명주기, 서비스 연결과 SSL, Dynamic Properties 절의 나머지 본문은 [21-testing-advanced.md](21-testing-advanced.md)에 있다.
 
-## 이 노트에서 펼치지 않은 공식 페이지와 절
+## 이 노트에서 이어서 볼 노트
 
-Testing Spring Boot Applications 페이지에서 본문을 펼치지 않은 절:
+나머지 슬라이스, 테스트 유틸리티, Testcontainers의 나머지, 테스트 how-to는 [21-testing-advanced.md](21-testing-advanced.md)에 있다. Framework Testing 장은 [24-framework-testing-and-data.md](24-framework-testing-and-data.md)에 있다.
 
-- Excluding Test Configuration의 나머지, Using Application Arguments
-- Testing With a Running Server, Customizing RestTestClient, Customizing WebTestClient
-- Using JMX, Using Observations, Using Metrics, Using Tracing
-- Auto-configured JSON Tests, WebFlux, GraphQL, Cassandra, Couchbase, Elasticsearch, JDBC, Data JDBC, R2DBC, jOOQ, MongoDB, Neo4j, Redis, LDAP 테스트
-- Auto-configured REST Clients, Web Clients, REST Docs, Web Services 테스트
-- Additional Auto-configuration and Slicing, User Configuration and Slicing, Spock
-
-Test Utilities 페이지, 테스트 자동 구성 애너테이션과 테스트 슬라이스 부록, How-to Guides의 Testing 페이지도 펼치지 않았다. Spring Framework Testing 장의 Mock Objects, TestContext, Spring MVC Test, WebTestClient 본문은 Boot 문서가 가리키는 다음 읽을거리이며, 이번 노트에서는 Boot 테스트 장을 중심으로 적었다.
+테스트 슬라이스 부록의 자동 구성 목록 개별 행은 목록이라 노트에 옮기지 않았다.

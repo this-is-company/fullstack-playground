@@ -1,6 +1,6 @@
 # 웹: 컨트롤러, 요청 매핑, 검증, 오류 처리
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -79,7 +79,7 @@ public class MyRestController {
 }
 ```
 
-“WebMvc.fn”은 라우팅 설정을 실제 요청 처리에서 분리하는 함수형 변형이다. `RouterFunction` 빈을 여러 개 정의해 라우터를 나눌 수 있고, 우선순위가 필요하면 빈에 순서를 줄 수 있다. 함수형 엔드포인트의 Framework 상세 페이지는 이 노트에서 펼치지 않았다.
+“WebMvc.fn”은 라우팅 설정을 실제 요청 처리에서 분리하는 함수형 변형이다. `RouterFunction` 빈을 여러 개 정의해 라우터를 나눌 수 있고, 우선순위가 필요하면 빈에 순서를 줄 수 있다. Framework 쪽 설명은 [25-framework-web-and-integration.md](25-framework-web-and-integration.md)에 있다.
 
 ## 요청 매핑
 
@@ -133,7 +133,7 @@ public class EditPetForm {
 }
 ```
 
-핸들러 메서드 장의 나머지 인자로 `@RequestHeader`, `@CookieValue`, `@ModelAttribute`, `@RequestBody`, `HttpEntity`가 있고, 반환값으로 `@ResponseBody`, `ResponseEntity`가 있다. 각 페이지의 본문은 이 노트에서 펼치지 않았다.
+핸들러 메서드 장의 나머지 인자로 `@RequestHeader`, `@CookieValue`, `@ModelAttribute`, `@RequestBody`, `HttpEntity`가 있고, 반환값으로 `@ResponseBody`, `ResponseEntity`가 있다. 그 사용의 중심은 [25-framework-web-and-integration.md](25-framework-web-and-integration.md)에 있다.
 
 ## Spring MVC 자동 구성
 
@@ -193,7 +193,7 @@ Framework MVC는 `@RequestMapping` 메서드에 Java Bean Validation을 포함�
 
 기본적으로 Spring Boot는 모든 오류를 다루는 `/error` 매핑을 제공하고, 서블릿 컨테이너의 전역 오류 페이지로 등록한다. 기계 클라이언트에는 오류 세부, HTTP 상태, 예외 메시지를 담은 JSON 응답을 준다. 브라우저 클라이언트에는 같은 데이터를 HTML로 그리는 “whitelabel” 오류 뷰가 있다. 그 뷰를 바꾸려면 `error`로 해석되는 `View`를 추가한다.
 
-기본 오류 처리 동작은 `spring.web.error` 프로퍼티로 바꿀 수 있다. 해당 프로퍼티 목록은 부록의 Web Properties 절에 있으며, 이 노트에서는 그 부록을 펼치지 않았다.
+기본 오류 처리 동작은 `spring.web.error` 프로퍼티로 바꿀 수 있다. 해당 프로퍼티 목록은 부록의 Web Properties 절에 있다. 부록은 찾아보기용 목록이라 [11-external-config-advanced.md](11-external-config-advanced.md)에서 성격만 적었다.
 
 기본 동작을 완전히 바꾸려면 `ErrorController`를 구현해 그 타입의 빈을 등록한다. 기존 메커니즘은 유지하고 내용만 바꾸려면 `ErrorAttributes` 빈을 추가한다. `BasicErrorController`는 사용자 정의 `ErrorController`의 기반 클래스로 쓸 수 있다.
 
@@ -263,22 +263,8 @@ Framework의 Error Responses 장은 RFC 9457의 주요 추상화로 `ProblemDeta
 
 컨트롤러 수준에서 처리된 오류는 웹 관측이나 메트릭에 기록되지 않을 수 있다. 그런 예외를 기록하려면 처리된 예외를 observation context에 설정하라고 Boot 오류 처리 절이 안내한다.
 
-## 이 노트에서 펼치지 않은 공식 페이지
+## 이 노트에서 이어서 볼 노트
 
-Servlet Web Applications 페이지의 다음 절은 목차만 확인하거나 짧게만 적고 본문을 펼치지 않았다.
+서블릿 웹의 나머지 절, 반응형 웹, 우아한 종료, 웹 보안, 세션, GraphQL, HATEOAS는 [17-web-advanced.md](17-web-advanced.md)에 있다. Framework MVC의 나머지 페이지와 Bean Validation 설정은 [25-framework-web-and-integration.md](25-framework-web-and-integration.md)와 [23-framework-beans-and-core.md](23-framework-beans-and-core.md)에 있다.
 
-- Path Matching and Content Negotiation, ConfigurableWebBindingInitializer, Template Engines
-- CORS Support, API Versioning, JAX-RS and Jersey
-- Embedded Servlet Container Support와 그 아래 서블릿·필터·리스너, 컨테이너 커스터마이즈, SameSite 쿠키, 문자 인코딩, JSP 제한
-- Error Handling in a WAR Deployment의 컨테이너별 추가 설정
-
-Web 장의 Reactive Web Applications, Graceful Shutdown, Spring Security, Spring Session, Spring for GraphQL, Spring HATEOAS도 펼치지 않았다.
-
-Framework MVC의 다음 페이지도 펼치지 않았다.
-
-- DispatcherServlet 처리 순서의 상세, 필터, HTTP 메시지 변환
-- 핸들러 메서드의 Method Arguments, Return Values, Type Conversion, Matrix Variables, `@RequestHeader`, `@CookieValue`, `@ModelAttribute`, 세션 속성, Multipart, `@RequestBody`, `HttpEntity`, `@ResponseBody`, `ResponseEntity`, Jackson JSON
-- Functional Endpoints, URI Links, 비동기 요청, Range Requests, Data Binding, CORS, API Versioning, View Technologies, MVC Config
-- Exceptions 페이지의 Exception Mapping, Media Type Mapping, Method Arguments, Return Values 상세
-- Error Responses의 Non-Standard Fields, Customization and i18n, Client Handling
-- Java Bean Validation 장의 Framework 설정 상세. 이 노트는 Boot Validation 장과 MVC Validation 장을 중심으로 적었다.
+핸들러 인자·반환의 하위 페이지와 오류 응답의 나머지 필드 설명은 해당 Framework 페이지에 남아 있다. 사용의 중심은 위 노트에 적었다.

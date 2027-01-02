@@ -1,6 +1,6 @@
 # Boot가 쓰는 Spring Framework 핵심: IoC, 빈, MVC
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -107,20 +107,10 @@ Boot의 서블릿 웹 장도 임베디드 컨테이너를 자동 구성한다고
 
 Boot의 자동 구성은 `ContentNegotiatingViewResolver`, 정적 리소스, 변환기, `HttpMessageConverter`를 더한다. JSON 응답은 기본적으로 Jackson 변환기가 만든다. 오류가 나면 Boot는 `/error` 매핑을 제공하고, 필요하면 Framework의 `@ControllerAdvice`와 RFC 9457 Problem Details를 함께 쓴다.
 
-## 이 노트에서 펼치지 않은 공식 페이지
+## 이 노트에서 이어서 볼 노트
 
-Framework 레퍼런스 목차에서 이번 노트 묶음이 본문을 펼치지 않은 큰 구역:
+- 빈 스코프, 한정자, Environment, SpEL, AOP, 검증, 부록과 Wiki: [23-framework-beans-and-core.md](23-framework-beans-and-core.md)
+- Testing과 Data Access: [24-framework-testing-and-data.md](24-framework-testing-and-data.md)
+- MVC 나머지, WebFlux, WebSocket, Integration, Languages: [25-framework-web-and-integration.md](25-framework-web-and-integration.md)
 
-- Core의 Events, Resources, i18n, 검증·데이터 바인딩·타입 변환의 나머지, SpEL, AOP, Resilience, Null-safety, Data Buffers and Codecs, AOT, Core Appendix
-- Testing 장 전체. Boot 테스트 노트가 Boot 쪽 테스트를 다루고, Framework 테스트 장은 이름만 확인했다.
-- Data Access의 트랜잭션, DAO, JDBC, R2DBC, ORM, XML 마샬링 상세. Boot 데이터 접근 노트는 Boot SQL·NoSQL 장을 중심으로 적었다.
-- Web Servlet의 Filters, HTTP Message Conversion, Functional Endpoints, URI Links, Asynchronous Requests, CORS, View Technologies, MVC Config, WebSockets
-- Web Reactive, Integration, Languages, Appendix, Wiki
-
-IoC 컨테이너 장에서 펼치지 않은 페이지:
-
-- Dependencies and Configuration in Detail, depends-on, Lazy-initialized Beans, Autowiring Collaborators, Method Injection
-- Bean Scopes, Customizing the Nature of a Bean, Bean Definition Inheritance, Container Extension Points
-- `@Primary`와 한정자, `@Resource`, `@Value`, `@PostConstruct`와 `@PreDestroy`, JSR-330 애너테이션
-- `@Bean`과 `@Configuration`의 상세 페이지, 컨테이너 인스턴스화, 설정 클래스 조합, 프로그래밍 방식 빈 등록
-- Environment Abstraction, ApplicationContext의 추가 기능, BeanFactory API
+SpEL 문법별 하위 페이지와 IoC의 XML 전용 세부는 해당 Framework 페이지에 남아 있다.

@@ -1,6 +1,6 @@
 # 프로젝트 구조, 스타터, 애플리케이션 프로퍼티와 YAML
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -38,7 +38,7 @@ com
              +- OrderRepository.java
 ```
 
-도메인 기준으로 구조를 강제하려면 Spring Modulith를 보라고 문서가 안내한다. Modulith 본문은 이 노트에서 펼치지 않았다.
+도메인 기준으로 구조를 강제하려면 Spring Modulith를 보라고 문서가 안내한다. Modulith 문서는 Boot·Framework 레퍼런스가 아니라서 이 폴더에서 본문을 펼치지 않았다.
 
 ## 빌드 시스템과 의존성 관리
 
@@ -48,7 +48,7 @@ Maven Central에 게시된 산출물을 쓸 수 있고 의존성 관리를 지�
 
 각 Boot 릴리스는 Spring Framework의 기준 버전과 연결된다. Framework 버전은 직접 지정하지 말라고 강하게 권한다.
 
-Maven 플러그인과 Gradle 플러그인의 상세 레퍼런스는 빌드 시스템 페이지가 별도 문서로 안내한다. Ant+Ivy 예와 `spring-boot-antlib`는 이 노트에서 펼치지 않았다.
+Maven 플러그인과 Gradle 플러그인의 상세 레퍼런스는 빌드 시스템 페이지가 별도 문서로 안내한다. 플러그인과 Antlib는 [22-packaging-build-howto.md](22-packaging-build-howto.md)에 있다.
 
 ## 스타터
 
@@ -73,7 +73,7 @@ Maven 플러그인과 Gradle 플러그인의 상세 레퍼런스는 빌드 시�
 
 `spring-boot-starter-web`은 Spring MVC로 웹과 REST 애플리케이션을 만드는 스타터이며 Tomcat을 기본 임베디드 컨테이너로 쓴다. 문서는 이 스타터를 `spring-boot-starter-webmvc`를 위해 deprecated로 표시한다.
 
-운영 준비 스타터로는 `spring-boot-starter-actuator`가 있다. 웹 서버나 로깅 구현을 바꾸기 위한 기술 스타터에는 `spring-boot-starter-tomcat-runtime`, `spring-boot-starter-jetty-runtime`, `spring-boot-starter-logging`, `spring-boot-starter-logback`, `spring-boot-starter-log4j2`가 있다. 교체 방법의 how-to 본문은 이 노트에서 펼치지 않았다.
+운영 준비 스타터로는 `spring-boot-starter-actuator`가 있다. 웹 서버나 로깅 구현을 바꾸기 위한 기술 스타터에는 `spring-boot-starter-tomcat-runtime`, `spring-boot-starter-jetty-runtime`, `spring-boot-starter-logging`, `spring-boot-starter-logback`, `spring-boot-starter-log4j2`가 있다. 로그 구현 교체는 [12-logging.md](12-logging.md), 웹 서버 교체는 [17-web-advanced.md](17-web-advanced.md)에 있다.
 
 ## 외부화 설정
 
@@ -206,7 +206,7 @@ public class MyConfiguration {
 }
 ```
 
-`@Value`는 코어 컨테이너 기능이고, 타입 안전 설정 프로퍼티와 같은 기능을 주지 않는다. 문서 표에 따르면 완화된 바인딩과 메타데이터 지원은 `@ConfigurationProperties`에 있고, SpEL 평가는 `@Value`에 있다. 표의 나머지 행과 생성자 바인딩, `@DefaultValue`, 맵 바인딩, Duration·Period·DataSize 변환, `@ConfigurationProperties` 검증 절은 이 노트에서 펼치지 않았다.
+`@Value`는 코어 컨테이너 기능이고, 타입 안전 설정 프로퍼티와 같은 기능을 주지 않는다. 문서 표에 따르면 완화된 바인딩과 메타데이터 지원은 `@ConfigurationProperties`에 있고, SpEL 평가는 `@Value`에 있다. 생성자 바인딩, `@DefaultValue`, 변환, 검증은 [11-external-config-advanced.md](11-external-config-advanced.md)에 있다.
 
 ## 프로파일
 
@@ -240,14 +240,8 @@ spring:
 
 프로파일을 코드로 켜려면 실행 전에 `SpringApplication.setAdditionalProfiles(…)`를 호출한다. `ConfigurableEnvironment`로도 켤 수 있다.
 
-## 이 노트에서 펼치지 않은 공식 페이지와 절
+## 이 노트에서 이어서 볼 노트
 
-외부화 설정 페이지의 다음 절은 목차만 확인하고 본문을 펼치지 않았다.
+외부화 설정의 나머지 절, 공통 프로퍼티 부록, deprecated 프로퍼티 부록은 [11-external-config-advanced.md](11-external-config-advanced.md)에 있다. 설정 메타데이터 명세는 [22-packaging-build-howto.md](22-packaging-build-howto.md), Actuator의 `env`와 `configprops`는 [20-actuator.md](20-actuator.md)에 있다.
 
-- JSON 애플리케이션 프로퍼티, 선택 위치의 나머지 세부, 와일드카드 위치, 추가 데이터 가져오기, 고정 위치와 상대 가져오기, 확장자 없는 파일, 파일 속성
-- 환경 변수, 구성 트리, 프로퍼티 플레이스홀더, 다중 문서 파일, 활성화 프로퍼티, 프로퍼티 암호화
-- YAML을 직접 로드하는 `YamlPropertiesFactoryBean`, `YamlMapFactoryBean`, `YamlPropertySourceLoader`
-- 임의 값, 시스템 환경 프로퍼티 접두사
-- 생성자 바인딩, `@DefaultValue`, 서드파티 설정, 환경 변수에서의 바인딩, 캐싱, 복합 타입 병합, 프로퍼티 변환, `@ConfigurationProperties` 검증
-
-공통 애플리케이션 프로퍼티 부록과 deprecated 프로퍼티 부록, 설정 메타데이터 명세도 펼치지 않았다. Actuator의 `env`와 `configprops` 엔드포인트는 외부화 설정 페이지가 진단용으로 안내하지만, 이 노트에서는 그 엔드포인트 문서를 열지 않았다.
+공통 애플리케이션 프로퍼티 표의 개별 행은 찾아보기용 목록이라 노트에 옮기지 않았다.
