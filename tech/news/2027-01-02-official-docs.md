@@ -6,7 +6,7 @@ MDN은 이번 확인에서 보지 않았다. 공부 노트와 MDN 변경 기록�
 
 각 폴더의 `00-index`와 노트에 적힌 확인일·공식 주소를 읽고, 제품의 공식 릴리스 노트·변경 기록·What's New를 위 기간으로 본 뒤, 노트가 적은 주소를 다시 열었다. 노트에 적힌 사용법, 버전, 설치 조건, 제거·이름 변경과 달라진 점만 적는다.
 
-공부 노트 확인일은 모두 2027-01-02다. 이번 확인에서 노트가 적은 현재 버전과 설치 조건은 공식 페이지와 같았다.
+공부 노트 확인일은 모두 2027-01-02다. 노트가 적은 현재 제품 버전과 설치 조건은 공식 페이지와 같았다. Spring AMQP 스타터 이름과 Maven Invoker 3.11.0은 노트와 현재 공식 문서가 다르다.
 
 ## 확인한 공식 주소
 
@@ -24,9 +24,13 @@ MDN은 이번 확인에서 보지 않았다. 공부 노트와 MDN 변경 기록�
 - https://docs.spring.io/spring-framework/reference/testing.html
 - https://docs.spring.io/spring-framework/reference/data-access.html
 - https://docs.spring.io/spring-boot/system-requirements.html
+- https://docs.spring.io/spring-boot/reference/messaging/amqp.html
+- https://docs.spring.io/spring-boot/reference/messaging/index.html
+- https://docs.spring.io/spring-boot/reference/data/sql.html
 - https://github.com/spring-projects/spring-boot/releases
 - https://github.com/spring-projects/spring-framework/releases
 - https://github.com/spring-projects/spring-boot/wiki
+- https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes
 
 ### Apache Commons
 
@@ -140,6 +144,8 @@ MDN은 이번 확인에서 보지 않았다. 공부 노트와 MDN 변경 기록�
 - https://maven.apache.org/whatsnewinmaven4.html
 - https://maven.apache.org/guides/mini/guide-migration-to-mvn4.html
 - https://maven.apache.org/docs/history.html
+- https://maven.apache.org/plugins/maven-invoker-plugin/
+- https://github.com/apache/maven-invoker-plugin/releases
 - https://maven.apache.org/ref/4-LATEST/maven-embedder/cli.html
 - https://maven.apache.org/ref/4.0.0-rc-7/maven-embedder/cli.html
 
@@ -262,9 +268,13 @@ MDN은 이번 확인에서 보지 않았다. 공부 노트와 MDN 변경 기록�
 
 ### Spring
 
-변경 없음.
+버전과 설치 조건은 노트와 같다. AMQP 사용법은 노트가 적은 내용과 현재 공식 페이지가 다르다.
 
 문서 홈과 시스템 요구 사항은 Spring Boot 4.2.1, Spring Framework 7.1.1이다. Boot 4.2.1은 Java 17 이상, Java 27까지, Maven 3.6.3 이상, Gradle 8.x(8.14 이상)와 9.x를 적는다. 설치 페이지의 CLI 배포 파일도 `spring-boot-cli-4.2.1`이다. GitHub 릴리스의 최신 안정판은 2026-12-18의 Boot 4.2.1과 2026-12-17의 Framework 7.1.1이다. 확인 기간 안의 새 안정 릴리스는 없다.
+
+[AMQP 문서](https://docs.spring.io/spring-boot/reference/messaging/amqp.html)는 Boot가 세 가지 AMQP 방식을 자동 구성한다고 적는다. 일반 AMQP 1.0은 `spring-boot-starter-amqp`와 `spring.amqp.*`다. RabbitMQ AMQP 1.0은 `spring-boot-starter-amqp-rabbitmq`와 `spring.amqp.rabbitmq.*`다. RabbitMQ AMQP 0.9는 `spring-boot-starter-rabbitmq`와 `spring.rabbitmq.*`이며, 이 방식에서 `RabbitTemplate`과 `@RabbitListener`를 쓴다. 이 스타터 이름 변경은 2026-07-15 커밋에 들어 있고, 확인 기간 안의 새 변경은 아니다.
+
+[Spring Framework 7.1 릴리스 노트](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes) 위키는 2026-12-30에 수정되었다. 7.1.1부터 웹 데이터 바인딩의 기본 중첩 깊이는 5이고, 넘는 요청 파라미터는 400으로 응답한다고 적는다. 7.1.1 공개일은 2026-12-17이다.
 
 ### Apache Commons
 
@@ -298,9 +308,11 @@ Java SE 문서의 현재 버전 목록은 JDK 27, 25, 21, 17, 11, 8이다. Oracl
 
 ### Maven
 
-변경 없음.
+Maven 본체 버전과 설치 조건은 노트와 같다. 확인 기간에 Invoker 플러그인 3.11.0이 나왔다.
 
-다운로드 페이지의 현재 안정판은 3.10.3, 이전 안정판은 3.9.16, 미리보기는 4.0.0-rc-7이다. Maven Daemon 현재판은 1.1.0, 미리보기는 2.0.0-rc-3이다. 3.10.3은 JDK 8 이상, 4.0.0-rc-7은 JDK 17 이상을 요구한다. 릴리스 기록의 3.10.3 날짜는 2026-12-07, 4.0.0-rc-7 날짜는 2026-09-24다. 사이트 게시일은 2027-01-01이지만, 노트가 적은 버전·설치 조건·POM 사용법은 그대로다. POM 입문 가이드는 `project.` 접두어를 쓰고, `pom.` 접두어와 접두어 생략은 폐기되었다고 적는다. Maven 4 CLI 레퍼런스 주소는 이번에도 열리지 않았다.
+다운로드 페이지의 현재 안정판은 3.10.3, 이전 안정판은 3.9.16, 미리보기는 4.0.0-rc-7이다. Maven Daemon 현재판은 1.1.0, 미리보기는 2.0.0-rc-3이다. 3.10.3은 JDK 8 이상, 4.0.0-rc-7은 JDK 17 이상을 요구한다. 릴리스 기록의 3.10.3 날짜는 2026-12-07, 4.0.0-rc-7 날짜는 2026-09-24다. 사이트 게시일은 2027-01-01이다. POM 입문 가이드는 `project.` 접두어를 쓰고, `pom.` 접두어와 접두어 생략은 폐기되었다고 적는다. Maven 4 CLI 레퍼런스 주소는 이번에도 열리지 않았다. `https://maven.apache.org/wrapper/`는 `https://maven.apache.org/tools/wrapper/`로 이동한다.
+
+[플러그인 목록](https://maven.apache.org/plugins/)의 Invoker 버전은 3.11.0이고, 목록의 릴리스 날짜는 2026-12-26이다. [GitHub 릴리스](https://github.com/apache/maven-invoker-plugin/releases)는 2026-12-30이다. 3.11.0은 Maven 3.9.0과 Java 8 이상을 요구한다. 포크된 빌드는 `MAVEN_ARGS`와 `mavenrc`를 더 이상 받지 않는다. 테스트에 필요한 `-s`, `-ntp` 같은 옵션은 플러그인 설정이나 `invoker.properties`에 둔다. 오류로 끝난 작업은 `invoker:verify`를 실패시킨다. BeanShell 훅 스크립트는 폐기되었고 Groovy로 옮기라고 한다. 바깥 빌드의 `-P` 프로파일은 테스트 안의 같은 이름 프로파일을 더 이상 켜지 않는다.
 
 ### Kotlin
 
@@ -350,7 +362,13 @@ Vue 3.5.49는 2027-01-01에 공개되었다. [변경 기록](https://github.com/
 
 노트: [spring/00-index.md](../official-docs/spring/00-index.md), [spring/01-boot-and-first-application.md](../official-docs/spring/01-boot-and-first-application.md), [spring/09-install-cli-upgrade.md](../official-docs/spring/09-install-cli-upgrade.md)
 
-노트는 Boot 4.2.1, Framework 7.1.1, Java 17 이상과 Java 27까지, Maven 3.6.3 이상, Gradle 8.14 이상과 9.x, CLI 4.2.1을 적는다. 다시 연 공식 페이지의 버전과 설치 조건은 노트와 같다. 겹치는 변경은 없다.
+노트: [spring/00-index.md](../official-docs/spring/00-index.md), [spring/01-boot-and-first-application.md](../official-docs/spring/01-boot-and-first-application.md), [spring/09-install-cli-upgrade.md](../official-docs/spring/09-install-cli-upgrade.md), [spring/19-io-messaging-security.md](../official-docs/spring/19-io-messaging-security.md), [spring/05-data-access.md](../official-docs/spring/05-data-access.md)
+
+노트는 Boot 4.2.1, Framework 7.1.1, Java 17 이상과 Java 27까지, Maven 3.6.3 이상, Gradle 8.14 이상과 9.x, CLI 4.2.1을 적는다. 다시 연 공식 페이지의 버전과 설치 조건은 노트와 같다.
+
+메시징 노트는 “AMQP는 `spring-boot-starter-amqp`로 RabbitMQ에 연결한다. 설정은 `spring.rabbitmq.*`다. `RabbitTemplate`이 자동 구성되고, 수신은 `@RabbitListener`다.”라고 적는다. 다시 연 [AMQP 문서](https://docs.spring.io/spring-boot/reference/messaging/amqp.html)는 `spring-boot-starter-amqp`를 일반 AMQP 1.0용으로 적고, RabbitMQ 연결은 AMQP 1.0이면 `spring-boot-starter-amqp-rabbitmq`, AMQP 0.9이면 `spring-boot-starter-rabbitmq`라고 적는다. `spring.rabbitmq.*`, `RabbitTemplate`, `@RabbitListener`는 RabbitMQ AMQP 0.9 절에 남아 있다.
+
+데이터 접근 노트와 [SQL 문서](https://docs.spring.io/spring-boot/reference/data/sql.html)는 모두 `com.mysql.jdbc.Driver`를 예로 든다. Framework 중첩 깊이 제한은 노트가 위키 What’s New 본문을 펼치지 않은 범위다.
 
 ### Apache Commons
 
@@ -386,7 +404,11 @@ Vue 3.5.49는 2027-01-01에 공개되었다. [변경 기록](https://github.com/
 
 노트: [maven/00-index.md](../official-docs/maven/00-index.md), [maven/01-install.md](../official-docs/maven/01-install.md), [maven/05-inheritance-and-variables.md](../official-docs/maven/05-inheritance-and-variables.md), [maven/15-command-line.md](../official-docs/maven/15-command-line.md)
 
-노트는 3.10.3, 3.9.16, 4.0.0-rc-7, Daemon 1.1.0과 2.0.0-rc-3, 3.10.3의 JDK 8 이상, `project.` 변수 접두어를 적는다. 다시 연 다운로드·설치·POM 입문 페이지는 그 내용과 같다. Maven 4 CLI 레퍼런스가 열리지 않는다는 기록도 이번 확인과 같다. 겹치는 변경은 없다.
+노트: [maven/00-index.md](../official-docs/maven/00-index.md), [maven/01-install.md](../official-docs/maven/01-install.md), [maven/03-directory-layout.md](../official-docs/maven/03-directory-layout.md), [maven/05-inheritance-and-variables.md](../official-docs/maven/05-inheritance-and-variables.md), [maven/12-profiles.md](../official-docs/maven/12-profiles.md), [maven/15-command-line.md](../official-docs/maven/15-command-line.md)
+
+노트는 3.10.3, 3.9.16, 4.0.0-rc-7, Daemon 1.1.0과 2.0.0-rc-3, 3.10.3의 JDK 8 이상, `project.` 변수 접두어를 적는다. 다시 연 다운로드·설치·POM 입문 페이지는 그 내용과 같다. Maven 4 CLI 레퍼런스가 열리지 않는다는 기록도 이번 확인과 같다.
+
+노트는 Invoker를 `src/it`의 기본 통합 테스트 플러그인으로만 적고, 3.11.0의 `MAVEN_ARGS`·`mavenrc` 차단, BeanShell 폐기, `-P` 프로파일 동작은 적지 않는다. 플러그인별 파라미터 표는 노트가 펼치지 않은 범위다.
 
 ### Kotlin
 
