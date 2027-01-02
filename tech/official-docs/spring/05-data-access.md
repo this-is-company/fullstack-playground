@@ -1,6 +1,6 @@
 # 데이터 접근
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -16,7 +16,7 @@ Spring Framework는 `JdbcClient`나 `JdbcTemplate`을 쓰는 직접 JDBC부터 H
 
 ### DataSource 구성
 
-Java의 `DataSource`는 데이터베이스 연결을 다루는 표준 방법이다. 전통적으로 `DataSource`는 `URL`과 자격 증명으로 연결을 맺는다. 더 고급 예는 How-to Guides의 Configure a Custom DataSource 절에 있으며, 이 노트에서는 그 how-to 본문을 펼치지 않았다.
+Java의 `DataSource`는 데이터베이스 연결을 다루는 표준 방법이다. 전통적으로 `DataSource`는 `URL`과 자격 증명으로 연결을 맺는다. 더 고급 예는 How-to Guides의 Configure a Custom DataSource 절에 있으며, 사용법은 [18-data-advanced.md](18-data-advanced.md)에 있다.
 
 인메모리 임베디드 데이터베이스는 개발에 편하다. 영속 저장소가 아니므로 시작할 때 데이터를 넣고, 끝날 때 버려질 것을 전제한다. Boot는 임베디드 H2, HSQL, Derby(deprecated)를 자동 구성할 수 있다. 연결 URL은 필요 없고, 쓰려는 임베디드 데이터베이스의 빌드 의존성만 넣으면 된다. 임베디드 데이터베이스가 클래스패스에 여러 개면 `spring.datasource.embedded-database-connection`으로 고른다. 값을 `none`으로 두면 임베디드 데이터베이스 자동 구성을 끈다.
 
@@ -180,7 +180,7 @@ Redis는 캐시, 메시지 브로커, 기능이 많은 키-값 저장소다. Boo
 
 자동 구성된 `RedisConnectionFactory`, `StringRedisTemplate`, 또는 `RedisTemplate`을 다른 Spring 빈처럼 주입할 수 있다.
 
-Redis 메시지 수신, 연결 세부 프로퍼티, 나머지 저장소별 저장소 인터페이스 예는 이 노트에서 펼치지 않았다.
+Redis 메시지 수신, 연결 세부 프로퍼티, 나머지 저장소별 저장소 인터페이스 예는 [18-data-advanced.md](18-data-advanced.md)에 있다.
 
 ### MongoDB
 
@@ -188,23 +188,10 @@ MongoDB는 테이블 대신 JSON과 비슷한 스키마를 쓰는 문서 데이�
 
 MongoDB 데이터베이스에 접근하려면 자동 구성된 `MongoDatabaseFactory`를 주입할 수 있다. 기본값은 `mongodb://localhost/test`의 MongoDB 서버에 연결하려 한다.
 
-`MongoTemplate`과 Spring Data MongoDB 저장소 절, 그리고 Neo4j, Elasticsearch, Cassandra, Couchbase, LDAP 절의 본문은 이 노트에서 펼치지 않았다.
+`MongoTemplate`과 Spring Data MongoDB 저장소 절, 그리고 Neo4j, Elasticsearch, Cassandra, Couchbase, LDAP 절의 본문은 [18-data-advanced.md](18-data-advanced.md)에 있다.
 
-## 이 노트에서 펼치지 않은 공식 페이지와 절
+## 이 노트에서 이어서 볼 노트
 
-SQL Databases 페이지에서 본문을 펼치지 않은 절:
+Envers, JPA 스키마, H2 콘솔 경로, jOOQ, R2DBC, 나머지 NoSQL, 데이터 how-to는 [18-data-advanced.md](18-data-advanced.md)에 있다. Framework의 트랜잭션과 JDBC는 [24-framework-testing-and-data.md](24-framework-testing-and-data.md)에 있다.
 
-- Spring Data Envers Repositories
-- Creating and Dropping JPA Databases
-- Open EntityManager in View
-- Changing the H2 Console’s Path, Accessing the H2 Console in a Secured Application
-- Using jOOQ와 그 아래 Code Generation, Using DSLContext, jOOQ SQL Dialect, Customizing jOOQ
-- Using R2DBC와 그 아래 Embedded Database Support, Using DatabaseClient, Spring Data R2DBC Repositories
-
-NoSQL 페이지에서 본문을 펼치지 않은 절:
-
-- Redis의 Receiving a Message와 연결 예의 나머지
-- MongoDB의 MongoTemplate, Spring Data MongoDB Repositories
-- Neo4j, Elasticsearch, Cassandra, Couchbase, LDAP의 연결과 저장소 절 전체
-
-How-to Guides의 Data Access, Database Initialization, NoSQL 페이지도 펼치지 않았다. Spring Data와 Hibernate의 개별 레퍼런스는 Boot 문서가 더 읽을 곳으로 가리키며, 이번 요청의 범위인 Boot 문서와 Boot 사용자가 필요한 Framework 조각 밖이라 본문을 열지 않았다.
+Spring Data와 Hibernate의 개별 레퍼런스는 Boot 문서가 더 읽을 곳으로 가리키는 별도 프로젝트 문서라 본문을 열지 않았다.

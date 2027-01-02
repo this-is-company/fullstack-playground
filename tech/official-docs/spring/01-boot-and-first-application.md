@@ -1,6 +1,6 @@
 # Spring Boot란 무엇이고 프로젝트를 어떻게 시작하는가
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -43,7 +43,7 @@ Spring Boot 4.2.1은 최소 Java 17이 필요하고, Java 27까지와 호환된�
 
 설치 페이지는 Java SDK 17 이상이 필요하다고 다시 적고, `java -version`으로 현재 설치를 확인하라고 한다. Spring Boot는 일반 Java 라이브러리와 같이 `spring-boot-*.jar`를 클래스패스에 넣으면 쓸 수 있다. 특별한 도구 연동이 필요 없고, 다른 Java 프로그램처럼 실행하고 디버그할 수 있다. jar를 직접 복사할 수도 있지만, Maven이나 Gradle처럼 의존성 관리를 지원하는 빌드 도구를 쓰라고 권한다.
 
-CLI는 프로토타이핑용 선택 도구다. 설치 페이지는 Boot를 쓰는 데 CLI가 없어도 된다고 적는다. CLI 설치 방법의 세부 단계는 이 노트에서 펼치지 않았다.
+CLI는 프로토타이핑용 선택 도구다. 설치 페이지는 Boot를 쓰는 데 CLI가 없어도 된다고 적는다. CLI 설치와 사용은 [09-install-cli-upgrade.md](09-install-cli-upgrade.md)에 있다.
 
 ## 첫 웹 애플리케이션
 
@@ -132,7 +132,7 @@ public class MyApplication {
 
 `main`은 Java의 일반적인 진입점 관례를 따르고, `SpringApplication.run`에 위임한다. `MyApplication.class`는 주 Spring 컴포넌트를 알려 주고, `args`는 명령줄 인자를 넘긴다. Spring이 시작되고, 자동 구성된 Tomcat이 시작된다.
 
-`SpringApplication` 장은 `main()`에서 시작하는 애플리케이션을 부트스트랩하는 편리한 방법이라고 설명한다. 많은 경우 정적 `SpringApplication.run(Class, String...)`에 위임하면 된다. 기본 로그 수준은 `INFO`이고, 활성 프로파일이 없으면 `default` 프로파일로 넘어간다는 시작 로그 예가 문서에 있다. 배너, 지연 초기화, 가용성 상태, 가상 스레드 같은 `SpringApplication`의 나머지 절은 이 노트에서 펼치지 않았다.
+`SpringApplication` 장은 `main()`에서 시작하는 애플리케이션을 부트스트랩하는 편리한 방법이라고 설명한다. 많은 경우 정적 `SpringApplication.run(Class, String...)`에 위임하면 된다. 기본 로그 수준은 `INFO`이고, 활성 프로파일이 없으면 `default` 프로파일로 넘어간다는 시작 로그 예가 문서에 있다. 배너, 지연 초기화, 가용성 상태, 가상 스레드 같은 `SpringApplication`의 나머지 절은 [10-spring-application.md](10-spring-application.md)에 있다.
 
 애플리케이션이 시작된 뒤, 트래픽을 받기 전에 한 번 실행할 코드가 있으면 `ApplicationRunner` 또는 `CommandLineRunner`를 구현한다. 둘 다 `run` 메서드 하나를 가지며, `SpringApplication.run(…)`이 끝나기 직전에 호출된다. `CommandLineRunner`는 인자를 문자열 배열로 받고, `ApplicationRunner`는 `ApplicationArguments`를 쓴다.
 
@@ -153,9 +153,10 @@ Maven에서는 `mvn spring-boot:run`, Gradle에서는 `gradle bootRun`으로 시
 
 운영에 쓸 수 있는 자기완결 실행 jar를 만들려면 Maven에서는 `spring-boot-maven-plugin`을 넣고 `mvn package`를 실행한다. Gradle에서는 `gradle bootJar`를 실행한다. 그 jar를 `java -jar`로 실행할 수 있다. 패키징과 실행의 자세한 사용은 [07-packaging-and-running.md](07-packaging-and-running.md)에 있다.
 
-## 이 노트에서 펼치지 않은 공식 페이지
+## 이 노트에서 이어서 볼 노트
 
-- 설치 페이지의 CLI를 SDKMAN!, Homebrew, MacPorts, Scoop으로 설치하는 절
-- `SpringApplication` 장의 시작 실패, 배너, 빌더 API, 가용성, 이벤트, 웹 환경, 종료, 관리 기능, 시작 추적, 가상 스레드
-- 튜토리얼이 가리키는 start.spring.io 사용자 가이드 본문
-- GraalVM 네이티브 애플리케이션 튜토리얼
+- 설치, CLI, 업그레이드: [09-install-cli-upgrade.md](09-install-cli-upgrade.md)
+- `SpringApplication`의 나머지 절: [10-spring-application.md](10-spring-application.md)
+- GraalVM 네이티브 애플리케이션: [22-packaging-build-howto.md](22-packaging-build-howto.md)
+
+튜토리얼이 가리키는 start.spring.io 사용자 가이드는 Boot·Framework 레퍼런스가 아니라서 이 폴더에서 본문을 펼치지 않았다.

@@ -1,6 +1,6 @@
 # 패키징과 실행
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -55,7 +55,7 @@ Gradle 쪽 JVM 옵션 예는 `export JAVA_OPTS=-Xmx1024m`이다.
 
 ### 핫 스와핑
 
-Spring Boot 애플리케이션은 평범한 Java 애플리케이션이므로 JVM 핫 스와핑이 기본으로 동작해야 한다. JVM 핫 스와핑이 바꿀 수 있는 바이트코드는 제한적이다. 더 완전한 해법으로 JRebel을 쓸 수 있다고 문서가 적는다. `spring-boot-devtools` 모듈은 빠른 애플리케이션 재시작을 지원한다. 자세한 내용은 How-to Guides의 Hot Swapping 절에 있으며, 이 노트에서는 그 본문을 펼치지 않았다.
+Spring Boot 애플리케이션은 평범한 Java 애플리케이션이므로 JVM 핫 스와핑이 기본으로 동작해야 한다. JVM 핫 스와핑이 바꿀 수 있는 바이트코드는 제한적이다. 더 완전한 해법으로 JRebel을 쓸 수 있다고 문서가 적는다. `spring-boot-devtools` 모듈은 빠른 애플리케이션 재시작을 지원한다. 자세한 내용은 [13-devtools-and-dev-services.md](13-devtools-and-dev-services.md)에 있다.
 
 첫 애플리케이션 튜토리얼의 개발 실행도 같다. Maven은 `mvn spring-boot:run`, Gradle은 `gradle bootRun`이고, `localhost:8080`에서 `Hello World!`를 확인한 뒤 `ctrl-c`로 끝낸다.
 
@@ -159,13 +159,8 @@ Spring WebFlux는 서블릿 API에 엄격히 의존하지 않고 기본적으로
 
 Packaging Spring Boot Applications 입구는 배포용으로 애플리케이션을 최적화하는 기술로 GraalVM 네이티브 이미지, AOT cache, Checkpoint and Restore를 들고, Docker 컨테이너 패키징은 Container Images 절을 보라고 한다.
 
-## 이 노트에서 펼치지 않은 공식 페이지
+## 이 노트에서 이어서 볼 노트
 
-- Maven 플러그인 패키징 페이지의 Layered Jar or War, 파라미터 상세, Custom Classifier, Custom Name, JAR Tools, 의존성 제외의 나머지
-- Gradle 플러그인 패키징 페이지의 메인 클래스 구성, 개발 전용 의존성, unpack이 필요한 라이브러리, PropertiesLauncher, 계층형 jar/war
-- Maven·Gradle 플러그인의 Running 페이지 상세, Getting Started, OCI 이미지 패키징
-- How-to의 Convert an Existing Application to Spring Boot, Deploying a WAR to WebLogic, Deploying to the Cloud, Installing Spring Boot Applications
-- Packaging 장의 Efficient Deployments, AOT Cache, Ahead-of-Time Processing With the JVM, GraalVM Native Images, Checkpoint and Restore, Container Images
-- 실행 가능 jar 형식 명세와 중첩 jar 명세
-- Actuator 장과 Actuator REST API의 개별 페이지
-- Developer Tools 장과 How-to의 Hot Swapping 본문
+패키징의 네이티브 이미지, AOT, 컨테이너, 플러그인, 실행 가능 jar 명세는 [22-packaging-build-howto.md](22-packaging-build-howto.md)에 있다. Actuator는 [20-actuator.md](20-actuator.md), Developer Tools는 [13-devtools-and-dev-services.md](13-devtools-and-dev-services.md)에 있다.
+
+Maven·Gradle 플러그인의 파라미터 표와 API Javadoc, How-to 배포 페이지의 질문별 예 전체는 해당 공식 페이지에 남아 있다.
