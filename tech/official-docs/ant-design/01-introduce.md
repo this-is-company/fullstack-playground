@@ -1,6 +1,6 @@
 # Ant Design 소개와 첫 사용
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -176,8 +176,8 @@ export default App;
 
 소개 문서의 Links는 Components, Change Log, Customize Theme, FAQ를 안내한다. React 구현 소개는 Angular, Vue 등 다른 프런트엔드 프레임워크 구현을 같은 사이트의 관련 문서로 안내한다. 이 노트의 설치와 예제는 React용 `antd`를 기준으로 한다.
 
-테마를 처음 바꾸는 방법은 [02-theme-and-config-provider.md](02-theme-and-config-provider.md)에 있다. 학습자가 먼저 쓰는 컴포넌트는 [03-button.md](03-button.md)부터 읽는다.
+테마를 처음 바꾸는 방법은 [02-theme-and-config-provider.md](02-theme-and-config-provider.md)에 있다. 학습자가 먼저 쓰는 컴포넌트는 [03-button.md](03-button.md)부터 읽는다. 컴포넌트 목록은 [11-overview.md](11-overview.md)에 있다. Next.js, Umi, Rsbuild, Farm, Refine은 [19-frameworks.md](19-frameworks.md), CSS·SSR·국제화는 [20-css-ssr-i18n.md](20-css-ssr-i18n.md), FAQ와 v6 이전은 [21-faq-migration.md](21-faq-migration.md)에 있다.
 
 ## 이 노트가 펼치지 않은 범위
 
-Usage with Next.js, Umi, Rsbuild, Farm, Refine의 본문, Internationalization, Server Side Rendering, FAQ 전체, Angular·Vue 등 다른 구현의 본문은 소개와 Getting Started의 안내만 보고 펼치지 않았다.
+Angular·Vue 등 다른 구현의 본문, Change Log, 디자인 언어 명세는 소개 문서의 안내만 보고 펼치지 않았다. Usage with Vite의 첫 사용은 위 절에 적었다.

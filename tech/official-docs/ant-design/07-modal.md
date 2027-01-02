@@ -1,6 +1,6 @@
 # Modal
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -158,6 +158,33 @@ export default App;
 
 `destroyOnClose`는 `destroyOnHidden`으로 바뀌었다. 마스크를 눌러 닫는 설정은 `maskClosable` 대신 `mask.closable`을 쓴다.
 
+## 나머지 공식 예
+
+공식 Modal 페이지의 나머지 예는 Customized Footer, mask, Loading, Customized Footer render function, Use hooks to get context, Internationalization, Manual to update destroy, To customize the position of modal, Customize footer buttons props, Custom modal content render 등이다.
+
+hooks 예는 `Modal.useModal()`이 돌려주는 `modal.confirm`과 `contextHolder`를 쓴다. 위치 예는 `style`이나 `centered`로 대화상자 자리를 바꾼다. 국제화 예는 `okText`, `cancelText`를 바꾼다.
+
+## Semantic DOM
+
+`root`, `mask`, `wrapper`, `container`, `header`, `title`, `body`, `footer`, `close`.
+
+## Design Token
+
+| 토큰 | 쓰임 | 기본값 |
+| --- | --- | --- |
+| `contentBg` | 내용 배경 | `#ffffff` |
+| `headerBg` | 헤더 배경 | `transparent` |
+| `footerBg` | 바닥 배경 | `transparent` |
+| `titleColor` | 제목 색 | `rgba(0,0,0,0.88)` |
+| `titleFontSize` | 제목 크기 | 16 |
+| `titleLineHeight` | 제목 줄 높이 | 1.5 |
+
+## FAQ
+
+- 닫힌 뒤에도 내용이 바로 바뀌지 않는 것은 닫힐 때 내용이 튀지 않게 memo하기 때문이다. Modal 안 Form은 `resetFields`로 초기값을 다시 맞출 수 있다.
+- `Modal.xxx` 안에서는 context, redux, ConfigProvider의 `locale`과 `prefixCls`를 읽지 못한다. `Modal.useModal`이나 `App.useApp`을 쓴다.
+- 정적 메서드의 `prefixCls`는 `ConfigProvider.config`로 정한다.
+
 ## 이 노트가 펼치지 않은 범위
 
-Customized Footer, mask, Loading, Use hooks to get context, Internationalization, 위치와 너비 커스터마이즈, Static confirmation, ClosableType의 모든 필드, Semantic DOM, Design Token 표, FAQ는 공식 Modal 페이지에서 확인한다.
+나머지 공식 예의 전체 소스, ClosableType의 모든 필드, Global Token 표는 공식 Modal 페이지에서 확인한다.

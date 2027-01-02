@@ -1,6 +1,6 @@
 # Button
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -197,6 +197,53 @@ FAQ는 `type`이 색과 variant의 문법 설탕이라고 적는다. 둘 다 있
 </ConfigProvider>
 ```
 
+## 나머지 공식 예
+
+공식 페이지의 나머지 예는 다음과 같다.
+
+- Color & Variant: `color`와 `variant`를 함께 써서 solid, outlined, dashed, filled, text, link를 만든다.
+- Icon Placement: `iconPlacement`로 아이콘을 앞이나 뒤에 둔다.
+- Size, Disabled, Loading: 크기, 비활성, 로딩.
+- Ghost Button: 배경이 복잡한 화면에서 `ghost`.
+- Danger Buttons: 위험한 동작에 `danger`.
+- Block Button: `block`으로 부모 너비에 맞춘다.
+- Gradient Button: 그라데이션 배경.
+- Custom Wave: ConfigProvider의 `wave`로 클릭 효과를 바꾼다.
+- Custom disabled backgroundColor: `defaultBgDisabled`, `dashedBgDisabled` 토큰으로 비활성 배경을 바꾼다.
+- Custom semantic dom styling: `classNames`와 `styles`로 Semantic DOM을 꾸민다.
+
+## Semantic DOM
+
+Button의 Semantic DOM은 `root`, `content`, `icon`이다. `root`는 테두리, 배경, 여백을 가진 버튼 자신이고, `content`는 글자, `icon`은 아이콘이다. `classNames`와 `styles`에 이 이름을 키로 준다.
+
+## Design Token
+
+Component Token의 이름과 확인 시점 기본값은 다음과 같다.
+
+| 토큰 | 쓰임 | 기본값 |
+| --- | --- | --- |
+| `contentFontSize` / `LG` / `SM` | 글자 크기 | 14 / 16 / 14 |
+| `paddingInline` / `LG` / `SM` | 가로 여백 | 15 / 15 / 7 |
+| `iconGap` | 아이콘과 글자 간격 | 8 |
+| `fontWeight` | 글자 굵기 | 400 |
+| `primaryColor` | primary 글자색 | `#fff` |
+| `dangerColor` | danger 글자색 | `#fff` |
+| `defaultBg` | default 배경 | `#ffffff` |
+| `defaultColor` | default 글자색 | `rgba(0,0,0,0.88)` |
+| `defaultBorderColor` | default 테두리 | `#d9d9d9` |
+| `defaultHoverColor` | default hover 글자 | `#4096ff` |
+| `defaultBgDisabled` | default 비활성 배경 | `rgba(0,0,0,0.04)` |
+| `dashedBgDisabled` | dashed 비활성 배경 | `rgba(0,0,0,0.04)` |
+| `ghostBg` | ghost 배경 | `transparent` |
+| `textHoverBg` | text 버튼 hover 배경 | `rgba(0,0,0,0.04)` |
+| `onlyIconSize` | 아이콘만 있는 버튼의 아이콘 크기 | `inherit` |
+
+hover, active 색 토큰과 Global Token 표의 타입 열은 공식 Button 페이지에서 확인한다. 자주 건드리는 Global Token은 `colorPrimary`, `borderRadius`, `controlHeight`, `colorBgContainer`다.
+
+## FAQ
+
+`type`은 `color`와 `variant`의 문법 설탕이다. 둘 다 있으면 color와 variant가 우선한다. 클릭 wave를 끄려면 ConfigProvider에 `wave={{ disabled: true }}`를 준다. 위 FAQ 절에 같은 공식 예가 있다.
+
 ## 이 노트가 펼치지 않은 범위
 
-Icon Placement, Ghost, Danger, Block, Gradient, Custom Wave, Custom disabled backgroundColor, Custom semantic dom styling 예의 전체 코드, Semantic DOM, Component Token과 Global Token 표 전체는 공식 Button 페이지에서 확인한다.
+나머지 공식 예의 전체 소스, Component Token의 hover·active 행 전체, Global Token 표 전체는 공식 Button 페이지에서 확인한다. Design Guide 링크는 공식 페이지에 있다.

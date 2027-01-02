@@ -1,6 +1,6 @@
 # Table
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -208,6 +208,56 @@ JSX 스타일 API도 있다. `Table.Column`과 `Table.ColumnGroup`은 `columns`�
 
 페이지 위치는 `pagination.placement`로 정한다. 값은 `topStart`, `topCenter`, `topEnd`, `bottomStart`, `bottomCenter`, `bottomEnd`, `none`이고, 기본은 `bottomEnd`다. 나머지 페이지 속성은 Pagination 문서를 본다.
 
+## 나머지 공식 예
+
+공식 Table 페이지의 나머지 예는 선택, 필터와 정렬, 원격 데이터, 펼침, 고정, 편집, 가상 목록이다.
+
+- selection, Selection and operation, Custom selection
+- Filter and sorter, Filter in Tree, Filter search, Multiple sorter, Reset filters and sorters, Customized filter panel
+- Ajax, size, border, title and footer
+- Expandable Row, Expand all rows, Order Specific Column, colSpan and rowSpan, Tree data
+- Fixed Header, Auto height, Fixed Columns, Stack Fixed Columns, Fixed Columns and Header, Hidden Columns, Grouping table head
+- Editable Cells, Editable Rows, Nested tables
+- Drag sorting, Drag Column sorting, Drag sorting with handler
+- ellipsis column, Shared column props, ellipsis column custom tooltip, Custom empty, Summary
+- Virtual list, Responsive, Pagination Settings, Fixed header and scroll bar with the page, Dynamic Settings
+- Custom semantic dom styling
+
+JSX 스타일 API 예는 `Table.Column`을 쓴다. Ajax 예는 `onChange`에서 페이지와 정렬을 서버에 다시 요청한다. 고급 표는 문서가 안내하는 ProTable과 S2를 본다. ProTable은 별도 제품인 Pro Components다.
+
+## Semantic DOM
+
+`root`, `section`, `title`, `header.wrapper`, `header.row`, `header.cell`, `body.wrapper`, `body.row`, `body.cell`, `footer`, `content`, `pagination.root`, `pagination.item`.
+
+## Design Token
+
+자주 쓰는 Component Token과 확인 시점 기본값은 다음과 같다.
+
+| 토큰 | 쓰임 | 기본값 |
+| --- | --- | --- |
+| `headerBg` | 헤더 배경 | `#fafafa` |
+| `headerBorderRadius` | 헤더 모서리 | 8 |
+| `borderColor` | 테두리 | `#f0f0f0` |
+| `footerBg` | 바닥 배경 | `#fafafa` |
+| `bodySortBg` | 정렬된 열 배경 | `#fafafa` |
+| `cellPaddingBlock` / `MD` / `SM` | 셀 세로 여백 | 16 / 12 / 8 |
+| `cellPaddingInline` / `MD` / `SM` | 셀 가로 여백 | 16 / 8 / 8 |
+| `cellFontSize` | 셀 글자 크기 | 14 |
+| `filterDropdownBg` | 필터 드롭다운 배경 | `#ffffff` |
+
+나머지 토큰 행과 Global Token 표는 공식 페이지에서 확인한다.
+
+## FAQ
+
+- 한 페이지일 때 페이지를 숨기려면 `pagination`에 `hideOnSinglePage`를 준다.
+- 필터하면 전체 페이지 수가 줄어 기본으로 첫 페이지로 돌아간다. 원격 데이터에서 현재 페이지를 유지하려면 공식 FAQ의 우회 데모를 본다.
+- `total > 50`이면 페이지 크기 변경기가 기본으로 보인다. 끄려면 `showSizeChanger={false}`를 준다.
+- Table은 `columns.render`가 어떤 상태를 쓰는지 알 수 없어, 상태가 바뀌면 전체를 다시 그린다. `column.shouldCellUpdate`로 렌더를 조절할 수 있다.
+- 복잡한 표를 프로파일할 때 React DevTools가 느려 보이게 할 수 있다. 느리면 DevTools를 끄고 다시 본다.
+- 고정 열이 마스크 위에 보이면 z-index를 확인한다.
+- 선택 체크박스에 Tooltip을 달려면 `rowSelection.renderCell`을 쓴다.
+- `virtual`일 때 `components.body.wrapper`나 `components.body.row`를 바꾸면 오류가 날 수 있다.
+
 ## 이 노트가 펼치지 않은 범위
 
-selection, Filter and sorter의 전체 예, Ajax, Expandable Row, Tree data, Fixed Header, Fixed Columns, Editable Cells, Nested tables, Drag sorting, Summary, Virtual list, Responsive, pagination과 expandable과 rowSelection과 scroll의 모든 필드, Table ref의 `scrollTo`, Semantic DOM, Design Token 표, FAQ는 공식 Table 페이지에서 확인한다. 고급 표는 문서가 안내하는 ProTable과 S2를 본다.
+나머지 공식 예의 전체 소스, pagination·expandable·rowSelection·scroll의 모든 필드, Table ref의 `scrollTo`, Global Token 표는 공식 Table 페이지에서 확인한다.

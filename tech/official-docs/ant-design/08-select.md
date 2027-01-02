@@ -1,6 +1,6 @@
 # Select
 
-확인일: 2027-01-01
+확인일: 2027-01-02
 
 공식 출처:
 
@@ -173,6 +173,38 @@ export default App;
 
 Option을 JSX로 쓸 때의 Option props와 OptGroup props도 공식 페이지에 있다. `options`의 항목에는 `disabled`를 줄 수 있다. 기본 예가 그 사용을 보여 준다.
 
+## 나머지 공식 예
+
+공식 Select 페이지의 나머지 예는 Custom Search, Multi field search, multiple selection, Sizes, Custom dropdown options, Search with sort, Tags, Option Group, coordinate, Get value of selected item, Automatic tokenization, Search and Select Users, Custom dropdown, Variants, Big Data, Status, Placement, Max Count 등이다.
+
+Option Group은 `options` 항목에 `options` 배열을 넣어 묶는다. Tags 예는 `mode="tags"`다. Big Data 예는 많은 선택지를 가상 스크롤로 보여 준다. Custom dropdown은 `popupRender`로 목록 아래에 내용을 더한다.
+
+## Semantic DOM
+
+`root`, `prefix`, `suffix`, `input`, `content`, `clear`, `item`, `itemContent`, `itemRemove`, `placeholder`, `popup.root`, `popup.list`, `popup.listItem`.
+
+## Design Token
+
+| 토큰 | 쓰임 | 기본값 |
+| --- | --- | --- |
+| `activeBorderColor` | 활성 테두리 | `#1677ff` |
+| `hoverBorderColor` | hover 테두리 | `#4096ff` |
+| `activeOutlineColor` | 활성 외곽선 | `rgba(5,145,255,0.1)` |
+| `clearBg` | 지우기 버튼 배경 | `#ffffff` |
+| `multipleItemBg` | 다중 선택 태그 배경 | `rgba(0,0,0,0.06)` |
+| `multipleItemHeight` / `LG` / `SM` | 태그 높이 | 24 / 32 / 16 |
+
+나머지 토큰 행은 공식 Select 페이지에서 확인한다.
+
+## FAQ
+
+- `tags`에서 같은 항목이 두 번 보이면 `label`과 `value`가 다른 경우다. `optionFilterProp`을 `label`로 둔다.
+- `popupRender` 안을 눌러도 닫히게 하려면 `open`으로 제어한다.
+- 팝업 안 클릭으로 닫히지 않게 하려면 포커스를 유지한다.
+- 커스텀 Option 높이가 기본과 다르면 가상 스크롤이 깨질 수 있다.
+- 접근성 검사의 `aria-` 경고는 Select를 연 뒤 다시 보거나 `aria-label`을 준다.
+- 커스텀 태그의 닫기를 눌러 드롭다운이 열리면 그 요소에서 `mouseDown` 전파를 막는다.
+
 ## 이 노트가 펼치지 않은 범위
 
-Custom Search, Multi field search, Sizes, Option Group, coordinate, Tags, Automatic tokenization, Search and Select Users, Custom dropdown, Variants, Big Data, Status, Placement, Max Count, AllowClearConfig 전체, Select Methods, Semantic DOM, Design Token 표, FAQ는 공식 Select 페이지에서 확인한다.
+나머지 공식 예의 전체 소스, Option과 OptGroup props 전체, Select Methods, Global Token 표는 공식 Select 페이지에서 확인한다.
